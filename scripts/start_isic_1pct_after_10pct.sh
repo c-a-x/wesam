@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON="/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python"
 OUT="$ROOT/output_current/isic/1pct"
 TEN_PCT_METRICS="$ROOT/output_current/isic/10pct/ISIC/metrics.csv"

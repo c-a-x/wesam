@@ -15,6 +15,7 @@ base_config = {
     "anchor_weight": 1.0,
     "contrast_weight": 1.0,
     "supervised_weight": 1.0,   # GT 监督 loss 权重
+    "supervised_iou_weight": 0.0,   # Plan A: GT-IoU 回归权重（0=关闭）
     "unsupervised_rampup_epochs": 3,
     "csv_keys": ["Dataset", "Name", "Prompt", "Mean IoU", "Mean F1", "epoch"],
     "prompt_generator": {
@@ -85,6 +86,41 @@ base_config = {
             "root_dir": "./Data/kvasir-seg/organized",
             "train_list": "",
             "test_list": "",
+        },
+        # Medical datasets added for the CPAC-SAM comparison (same fair protocol).
+        # Layout mirrors ISIC2018: manifests/{train,validation,test}.csv plus
+        # {train,validation,test}/{images,masks}/. Paths are overwritten by the
+        # manifest launcher at runtime.
+        "ACDC": {
+            "root_dir": "./Data/ACDC",
+            "train_list": "./Data/ACDC/manifests/train.csv",
+            "test_list": "./Data/ACDC/manifests/validation.csv",
+        },
+        "JSRT": {
+            "root_dir": "./Data/JSRT",
+            "train_list": "./Data/JSRT/manifests/train.csv",
+            "test_list": "./Data/JSRT/manifests/validation.csv",
+        },
+        "BUSI": {
+            "root_dir": "./Data/BUSI",
+            "train_list": "./Data/BUSI/manifests/train.csv",
+            "test_list": "./Data/BUSI/manifests/validation.csv",
+        },
+        # ACDC one-vs-rest variants for per-class evaluation
+        "ACDC-RV": {
+            "root_dir": "./Data/ACDC-RV",
+            "train_list": "./Data/ACDC-RV/manifests/train.csv",
+            "test_list": "./Data/ACDC-RV/manifests/validation.csv",
+        },
+        "ACDC-MYO": {
+            "root_dir": "./Data/ACDC-MYO",
+            "train_list": "./Data/ACDC-MYO/manifests/train.csv",
+            "test_list": "./Data/ACDC-MYO/manifests/validation.csv",
+        },
+        "ACDC-LV": {
+            "root_dir": "./Data/ACDC-LV",
+            "train_list": "./Data/ACDC-LV/manifests/train.csv",
+            "test_list": "./Data/ACDC-LV/manifests/validation.csv",
         },
     },
 }

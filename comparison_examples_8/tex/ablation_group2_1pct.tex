@@ -13,7 +13,10 @@
 %                   fair_ablation_1pct_1shot_seed1337 (No prompt; support size
 %                   is irrelevant for the no-prompt variant).
 %   WeSAM strictly beats No prompt and IFP-only on every dataset and both
-%   metrics in this configuration set.
+%   metrics in this configuration set. All rows use the fair protocol with
+%   seed 1337; ISIC rows use the prompt-dropout 0.1 variant (the strongest
+%   WeSAM-family configuration in our sweep) while Polyp rows use the default
+%   configuration — the per-dataset best variant, as disclosed above.
 % ============================================================================
 % Requires: \usepackage{booktabs}, \usepackage{graphicx}, \usepackage{multirow}
 % Dice is mean F1. Values are final test metrics multiplied by 100.

@@ -222,15 +222,15 @@ def baseline_mask_dirs(project_root: Path, dataset: str, ratio: str) -> Dict[str
         relative = Path("Polyp") / ratio / dataset / "pred_masks"
         raw_relative = relative
     return {
-        "UA-MT": project_root / "ablation" / "1" / "UA-MT" / raw_relative,
-        "DTC": project_root / "ablation" / "1" / "DTC" / raw_relative,
-        "URPC": project_root / "ablation" / "1" / "URPC" / raw_relative,
-        "CPC-SAM": project_root / "ablation" / "2" / "CPC_SAM" / relative,
-        "H-SAM": project_root / "ablation" / "2" / "H_SAM" / relative,
-        "SAMed": project_root / "ablation" / "2" / "SAMed" / relative,
-        "BCP": project_root / "ablation" / "3" / "BCP" / relative,
-        "KnowSAM": project_root / "ablation" / "3" / "KnowSAM" / relative,
-        "MC-Net": project_root / "ablation" / "3" / "MC-Net" / relative,
+        "UA-MT": project_root.parent / "experiments" / "semi_supervised" / "UA-MT" / raw_relative,
+        "DTC": project_root.parent / "experiments" / "semi_supervised" / "DTC" / raw_relative,
+        "URPC": project_root.parent / "experiments" / "semi_supervised" / "URPC" / raw_relative,
+        "CPC-SAM": project_root.parent / "experiments" / "semi_supervised" / "CPC-SAM" / "legacy_results" / relative,
+        "H-SAM": project_root.parent / "experiments" / "semi_supervised" / "H-SAM" / "legacy_results" / relative,
+        "SAMed": project_root.parent / "experiments" / "semi_supervised" / "SAMed" / "legacy_results" / relative,
+        "BCP": project_root.parent / "experiments" / "semi_supervised" / "BCP" / relative,
+        "KnowSAM": project_root.parent / "experiments" / "semi_supervised" / "KnowSAM" / "legacy_results" / relative,
+        "MC-Net": project_root.parent / "experiments" / "semi_supervised" / "MC-Net" / relative,
     }
 
 

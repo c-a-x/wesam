@@ -9,7 +9,7 @@ PATTERNS = (
     "ifp_alignment.train_medical",
     "export_test_predictions",
 )
-LOG = "/datanas01/nas01/Student-home/2024U/YBC/wesam2/output_current/wesam_unstop_daemon.log"
+LOG = "/datanas01/nas01/Student-home/2024U/YBC/DuetSAM/output_current/wesam_unstop_daemon.log"
 INTERVAL = 2.0
 
 

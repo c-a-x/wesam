@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON="/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python"
 IDX="$ROOT/output_current/nested_budget_control_20260823/indices"
 STATUS="$ROOT/output_current/fair_ablation_10pct_seed1337_rerun/status.log"

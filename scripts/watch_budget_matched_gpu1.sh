@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 LAUNCHER="${1:-1574600}"
 LOG="$ROOT/output_current/fair_budget_matched_20260919/logs/watchdog_gpu1.log"
 

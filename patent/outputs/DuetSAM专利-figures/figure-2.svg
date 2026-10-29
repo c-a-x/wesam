@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2440" height="1010" viewBox="0 0 2440 1010" font-family="Noto Sans CJK SC, Noto Sans CJK JP, sans-serif">
+<rect width="2440" height="1010" fill="white"/>
+<text x="1220.0" y="68.4" font-size="48" text-anchor="middle" fill="black">图2 图文对齐提示点生成模块结构示意图</text>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="black"/></marker></defs>
+<polyline points="520,225 850,225 850,465" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="607.0" y="175.0" width="156" height="40" fill="white"/>
+<text x="685" y="207.6" font-size="36" text-anchor="middle" fill="black">训练阶段</text>
+<polyline points="520,540 620,540" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="520,855 620,855" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1080,540 1410,540 1410,300" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="1149.0" y="485.0" width="192" height="40" fill="white"/>
+<text x="1245" y="517.6" font-size="36" text-anchor="middle" fill="black">图像块标记</text>
+<polyline points="1080,855 1180,855" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1640,225 1690,225 1690,375 1740,375" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1640,855 2380,855 2380,375 2200,375" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1970,450 1970,550" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="1838.0" y="480.0" width="264" height="40" fill="white"/>
+<text x="1970" y="512.6" font-size="36" text-anchor="middle" fill="black">取最高分图像块</text>
+<polyline points="1970,700 1970,800" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="60" y="150" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="290.0" y="205.2" font-size="44" text-anchor="middle" fill="black">有标注参考图像及掩</text>
+<text x="290.0" y="260.2" font-size="44" text-anchor="middle" fill="black">膜（训练阶段）</text>
+<rect x="60" y="465" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="290.0" y="547.7" font-size="44" text-anchor="middle" fill="black">待处理图像（运行时）</text>
+<rect x="60" y="780" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="290.0" y="862.7" font-size="44" text-anchor="middle" fill="black">目标类别文本描述</text>
+<rect x="620" y="465" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="850.0" y="547.7" font-size="44" text-anchor="middle" fill="black">冻结通用视觉编码器</text>
+<rect x="620" y="780" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="850.0" y="862.7" font-size="44" text-anchor="middle" fill="black">冻结文本编码器</text>
+<rect x="1180" y="150" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1410.0" y="205.2" font-size="44" text-anchor="middle" fill="black">图像投影头（仅训练</text>
+<text x="1410.0" y="260.2" font-size="44" text-anchor="middle" fill="black">阶段更新）</text>
+<rect x="1180" y="780" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1410.0" y="835.2" font-size="44" text-anchor="middle" fill="black">文本投影头（仅训练</text>
+<text x="1410.0" y="890.2" font-size="44" text-anchor="middle" fill="black">阶段更新）</text>
+<rect x="1740" y="300" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1970.0" y="355.2" font-size="44" text-anchor="middle" fill="black">图像块-文本相似度评</text>
+<text x="1970.0" y="410.2" font-size="44" text-anchor="middle" fill="black">分图</text>
+<rect x="1740" y="550" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1970.0" y="605.2" font-size="44" text-anchor="middle" fill="black">第一提示点（最高分</text>
+<text x="1970.0" y="660.2" font-size="44" text-anchor="middle" fill="black">图像块中心）</text>
+<rect x="1740" y="800" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1970.0" y="855.2" font-size="44" text-anchor="middle" fill="black">图像分割基础模型输</text>
+<text x="1970.0" y="910.2" font-size="44" text-anchor="middle" fill="black">出目标类别分割掩膜</text>
+</svg>

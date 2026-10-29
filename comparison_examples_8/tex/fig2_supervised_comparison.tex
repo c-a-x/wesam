@@ -1,0 +1,59 @@
+% ============================================================================
+% [examples_8 / provenance] Fully-supervised baselines (UNet, nnUNet) vs.
+%   WeSAM at 10% and 100% labeled budgets under the fair protocol
+%   (seed 1337, IFP-point training prompts, prompt-dropout 0.1).
+%   Transcribed from figures/fig2_supervised_comparison.png.
+%   Baselines: UNet (modern medical config, 100% training data),
+%   nnUNet (fold_0, 100% training data); all evaluated on the same
+%   external test sets (ISIC test / five polyp domains), per-image
+%   mean Dice/IoU.
+% ============================================================================
+% Requires: \usepackage{booktabs}, \usepackage{graphicx}, \usepackage{multirow}
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Fully-supervised baselines vs.\ WeSAM (10\% and 100\% labeled; fair protocol, seed 1337). All methods are evaluated on the same external test sets (ISIC test / five polyp domains) with per-image mean Dice/IoU. nnUNet: fold\_0, 100\% training data; UNet: modern medical config, 100\% training data. Best value per dataset in bold.}
+\label{tab:supervised-comparison-fair-seed1337}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrr}
+\toprule
+Dataset & Method & Dice(\%) & IoU(\%) \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{ISIC2018}} & UNet (100\% sup.) & 84.96 & 76.75 \\
+ & nnUNet (100\% sup.) & 82.09 & 74.07 \\
+ & WeSAM (10\%) & \textbf{89.06} & \textbf{81.91} \\
+ & WeSAM (100\%) & 88.74 & 81.50 \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{Kvasir}} & UNet (100\% sup.) & 79.06 & 70.08 \\
+ & nnUNet (100\% sup.) & \textbf{90.16} & \textbf{84.48} \\
+ & WeSAM (10\%) & 88.10 & 82.07 \\
+ & WeSAM (100\%) & 89.26 & 83.35 \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{CVC-ClinicDB}} & UNet (100\% sup.) & 76.53 & 69.21 \\
+ & nnUNet (100\% sup.) & \textbf{89.26} & \textbf{84.90} \\
+ & WeSAM (10\%) & 82.94 & 77.14 \\
+ & WeSAM (100\%) & 80.28 & 73.70 \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{CVC-ColonDB}} & UNet (100\% sup.) & 54.38 & 44.75 \\
+ & nnUNet (100\% sup.) & \textbf{78.66} & 70.27 \\
+ & WeSAM (10\%) & 78.12 & \textbf{70.92} \\
+ & WeSAM (100\%) & 77.16 & 70.01 \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{CVC-300}} & UNet (100\% sup.) & 69.50 & 60.59 \\
+ & nnUNet (100\% sup.) & 87.22 & 79.31 \\
+ & WeSAM (10\%) & 88.38 & 81.96 \\
+ & WeSAM (100\%) & \textbf{90.10} & \textbf{83.92} \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{ETIS-LaribPolypDB}} & UNet (100\% sup.) & 37.74 & 30.94 \\
+ & nnUNet (100\% sup.) & 59.83 & 51.73 \\
+ & WeSAM (10\%) & \textbf{74.98} & 68.11 \\
+ & WeSAM (100\%) & 74.73 & \textbf{68.55} \\
+\midrule
+\multirow{4}{*}{\rotatebox{90}{Polyp (mean of 5)}} & UNet (100\% sup.) & 63.44 & 55.11 \\
+ & nnUNet (100\% sup.) & 81.03 & 74.14 \\
+ & WeSAM (10\%) & \textbf{82.50} & \textbf{76.04} \\
+ & WeSAM (100\%) & 82.31 & 75.90 \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}

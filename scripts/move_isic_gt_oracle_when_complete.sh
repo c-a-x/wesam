@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-project_root="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+project_root="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 source_dir="$project_root/output_current/isic/full_gt_gt_oracle"
 target_dir="$project_root/output_current/point_pvt(gt)/ISIC/full_gt"
 metrics_file="$source_dir/ISIC/metrics.csv"

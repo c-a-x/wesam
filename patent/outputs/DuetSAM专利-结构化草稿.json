@@ -1,0 +1,1911 @@
+{
+  "schema_version": "2.0",
+  "title": "一种基于图文对齐提示点生成与师生半监督自训练的图像分割方法",
+  "metadata": {
+    "source": "wesam2 项目：组会汇报_DuetSAM_2026-10-13.md（新命名 DuetSAM/AlignCue/EchoTrain）、IFP_WESAM_SEMISUP_METHOD.md、PROJECT_ARCHITECTURE_FOR_FIGURES.md 及 ifp_alignment/adaptation.py 等源代码",
+    "target": "中国发明专利",
+    "draft_status": "供发明人及专利代理师复核"
+  },
+  "source_analysis": {
+    "contains_core_formulas": true,
+    "formula_count_in_source": 9,
+    "contains_methodology_figures": true
+  },
+  "source_map": [
+    {
+      "id": "P001",
+      "type": "paper-text",
+      "locator": "README.md 第1-31行",
+      "summary": "前身方法 WeSAM：SAM 预训练强但下游域表现差；弱监督自训练+锚网络正则+对比损失适配；仅 LoRA 微调注意力层",
+      "confidence": "high"
+    },
+    {
+      "id": "P002",
+      "type": "paper-text",
+      "locator": "IFP_WESAM_SEMISUP_METHOD.md 第1-100行",
+      "summary": "IFP 图文提示+高置信半监督：DINO+CLIP 冻结，投影头对齐，最高分 patch 中心作正点；Student 真实监督+Teacher 伪标签；平衡采样",
+      "confidence": "high"
+    },
+    {
+      "id": "P003",
+      "type": "paper-text",
+      "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第159-260行",
+      "summary": "阶段 A 图文对齐：patch 正负样本构造、投影头为两层 MLP+L2 归一化、对齐损失三项、按最低损失存检查点",
+      "confidence": "high"
+    },
+    {
+      "id": "P004",
+      "type": "paper-text",
+      "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第250-320行",
+      "summary": "阶段 B 提示生成：DINO patch→img_head→与文本嵌入余弦相似度→top-1 patch→中心点坐标映射；有 GT 样本用 GT 内部点",
+      "confidence": "high"
+    },
+    {
+      "id": "P005",
+      "type": "paper-text",
+      "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第455-540行",
+      "summary": "教师伪标签门控：Teacher 预测 IoU≥阈值、非空、面积占比≤0.6、最小新增像素；多轮扩展 max_iters=1 关闭",
+      "confidence": "high"
+    },
+    {
+      "id": "P006",
+      "type": "paper-text",
+      "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第537-620行",
+      "summary": "总损失 L=1.0×L_sup+R(e)×0.1×L_teacher；EMA 更新 0.999/0.001；优化器 Adam lr 1e-4 warmup 250；Student 验证 mIoU 选模",
+      "confidence": "high"
+    },
+    {
+      "id": "P007",
+      "type": "paper-text",
+      "locator": "组会汇报_DuetSAM_2026-10-13.md 第9-14行、102-145行",
+      "summary": "新命名定稿：主方法 DuetSAM；AlignCue=图文对齐提示点生成（冻结 SAM2 纯推理可用）；EchoTrain=学生-EMA教师自训练；两者互补缺一不可",
+      "confidence": "high"
+    },
+    {
+      "id": "P008",
+      "type": "paper-text",
+      "locator": "组会汇报_DuetSAM_2026-10-13.md 第168-265行",
+      "summary": "实验设置与结果：1%/10% 标注预算、6 数据集、组件消融 AlignCue-only 71.50/EchoTrain-only 71.11/DuetSAM 82.27（1% 均值）；提示后端消融 CLIP-only 10.34/DINO-only 69.34/AlignCue 71.63",
+      "confidence": "high"
+    },
+    {
+      "id": "P009",
+      "type": "paper-text",
+      "locator": "paper_ready/tables/ablation_group2_10pct.tex、ablation_group1_10pct.tex",
+      "summary": "10% 标注逐数据集消融：AlignCue-only / EchoTrain-only / DuetSAM 三行对比，DuetSAM 全部最优",
+      "confidence": "high"
+    },
+    {
+      "id": "P010",
+      "type": "paper-text",
+      "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第105-158行、第314-370行",
+      "summary": "LoRA 注入位置：SAM2 基座全冻结，Hiera 图像编码器每个 trunk attention block 的 Q、V 投影插入 rank=4 LoRA；编码-解码数据流",
+      "confidence": "high"
+    },
+    {
+      "id": "P011",
+      "type": "paper-text",
+      "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第105-135行",
+      "summary": "数据协议：固定种子选 labeled 子集（1%/10%），同一批少量标注既训练投影头又提供分割监督；验证/测试用 IFP 点不用 GT 生成 prompt",
+      "confidence": "high"
+    },
+    {
+      "id": "E001",
+      "type": "equation",
+      "locator": "train_medical.py 第125-129行；PROJECT_ARCHITECTURE 第4.4节",
+      "summary": "对齐损失：L=正拉近+负推远(间隔m)+0.5×正负分离",
+      "confidence": "high"
+    },
+    {
+      "id": "E002",
+      "type": "equation",
+      "locator": "prompt_generator.py 第127-140行；PROJECT_ARCHITECTURE 第5.1节",
+      "summary": "patch-文本余弦相似度评分图 s_i=cos(img_head(DINO patch_i), txt_head(CLIP 文本均值))",
+      "confidence": "high"
+    },
+    {
+      "id": "E003",
+      "type": "equation",
+      "locator": "prompt_generator.py 第271-277行",
+      "summary": "patch 索引到图像坐标：x=(c+0.5)W/W_g，y=(r+0.5)H/H_g",
+      "confidence": "high"
+    },
+    {
+      "id": "E004",
+      "type": "equation",
+      "locator": "adaptation.py 第291-294行、第374行",
+      "summary": "教师伪标签损失=focal+dice+0.1×IoU预测MSE",
+      "confidence": "high"
+    },
+    {
+      "id": "E005",
+      "type": "equation",
+      "locator": "adaptation.py 第375-381行",
+      "summary": "总损失=监督项+rampup×0.1×教师项（anchor/contrast 权重为0）",
+      "confidence": "high"
+    },
+    {
+      "id": "E006",
+      "type": "equation",
+      "locator": "utils/tools.py 第14-19行",
+      "summary": "EMA：教师=0.999×教师+0.001×学生",
+      "confidence": "high"
+    },
+    {
+      "id": "E007",
+      "type": "equation",
+      "locator": "adaptation.py 第326-337行",
+      "summary": "有标注样本监督损失=focal+dice（对完整 GT mask）",
+      "confidence": "high"
+    },
+    {
+      "id": "E008",
+      "type": "equation",
+      "locator": "datasets/ISIC.py 第286-295行；PROJECT_ARCHITECTURE 第3.3节",
+      "summary": "平衡采样权重：有标注样本 0.5/L、无标注 0.5/U",
+      "confidence": "high"
+    },
+    {
+      "id": "E009",
+      "type": "equation",
+      "locator": "adaptation.py 第36-46行",
+      "summary": "GT 内部正点：7×7 腐蚀后取距候选均值最近的像素",
+      "confidence": "high"
+    },
+    {
+      "id": "C001",
+      "type": "code",
+      "locator": "ifp_alignment/common.py 第30-42行、第120-141行、第163-174行",
+      "summary": "投影头=Linear→ReLU→Linear→L2归一化(输出512)；DINOv3/CLIP 冻结加载；patch token 固定网格提取；像素掩膜→patch 标签",
+      "confidence": "high"
+    },
+    {
+      "id": "C002",
+      "type": "code",
+      "locator": "ifp_alignment/train_medical.py 第35-129行、第160-229行",
+      "summary": "参考集数据集(reference_images/reference_masks)、少样本选择(seed 42)、对齐训练循环 AdamW lr1e-4 margin0.3、按最低损失存最优检查点",
+      "confidence": "high"
+    },
+    {
+      "id": "C003",
+      "type": "code",
+      "locator": "ifp_alignment/prompt_generator.py 第22-124行、第143-269行",
+      "summary": "IFPPointPromptGenerator：冻结投影头、文本模板均值嵌入、top-k 选点、可扩展背景负点、教师伪标签迭代门控",
+      "confidence": "high"
+    },
+    {
+      "id": "C004",
+      "type": "code",
+      "locator": "adaptation.py 第91-458行",
+      "summary": "训练主循环：教师弱增强出伪标签→学生强增强拟合；有 GT 仅真实监督；momentum_update；验证 mIoU 存 best-student；结束后独立测试集终评",
+      "confidence": "high"
+    },
+    {
+      "id": "C005",
+      "type": "code",
+      "locator": "sam_lora.py 第16-61行；model.py",
+      "summary": "LoRA 包装 Hiera MultiScaleAttention.qkv：Q/V 通道加低秩增量；SAM2 基座冻结",
+      "confidence": "high"
+    },
+    {
+      "id": "C006",
+      "type": "code",
+      "locator": "datasets/ISIC.py 第35-62行、第274-302行",
+      "summary": "按比例/种子固定 labeled 子集；WeightedRandomSampler 按 0.5/L、0.5/U 权重平衡采样",
+      "confidence": "high"
+    },
+    {
+      "id": "C007",
+      "type": "code",
+      "locator": "utils/tools.py 第14-19行、第60-63行",
+      "summary": "copy_model=深拷贝+冻结；momentum_update=EMA",
+      "confidence": "high"
+    },
+    {
+      "id": "C008",
+      "type": "code",
+      "locator": "configs/base_config.py 第1-70行",
+      "summary": "默认参数：ema_rate 0.999、labeled_ratio 0.1、seed 1337、lr 1e-4、rampup 3、冻结策略",
+      "confidence": "high"
+    }
+  ],
+  "terminology_ledger": [
+    {
+      "concept": "分割掩膜",
+      "canonical_zh": "分割掩膜",
+      "source_terms": [
+        "mask",
+        "segmentation mask"
+      ],
+      "forbidden_aliases": [
+        "掩码"
+      ]
+    },
+    {
+      "concept": "伪标签",
+      "canonical_zh": "伪标签",
+      "source_terms": [
+        "pseudo label",
+        "pseudo mask"
+      ],
+      "forbidden_aliases": [
+        "伪标注",
+        "伪mask"
+      ]
+    },
+    {
+      "concept": "图像块标记",
+      "canonical_zh": "图像块标记",
+      "source_terms": [
+        "patch token",
+        "DINO patch"
+      ],
+      "forbidden_aliases": [
+        "图像块特征",
+        "patch特征"
+      ]
+    },
+    {
+      "concept": "提示点",
+      "canonical_zh": "提示点",
+      "source_terms": [
+        "point prompt",
+        "positive point"
+      ],
+      "forbidden_aliases": [
+        "点击点",
+        "prompt点"
+      ]
+    },
+    {
+      "concept": "图文对齐提示点生成模块",
+      "canonical_zh": "图文对齐提示点生成模块",
+      "source_terms": [
+        "AlignCue",
+        "IFP"
+      ],
+      "forbidden_aliases": [
+        "IFP模块",
+        "AlignCue模块"
+      ]
+    },
+    {
+      "concept": "师生半监督自训练模块",
+      "canonical_zh": "师生半监督自训练模块",
+      "source_terms": [
+        "EchoTrain"
+      ],
+      "forbidden_aliases": [
+        "EchoTrain模块"
+      ]
+    },
+    {
+      "concept": "教师模型",
+      "canonical_zh": "教师模型",
+      "source_terms": [
+        "Teacher",
+        "EMA Teacher"
+      ],
+      "forbidden_aliases": [
+        "EMA模型"
+      ]
+    },
+    {
+      "concept": "学生模型",
+      "canonical_zh": "学生模型",
+      "source_terms": [
+        "Student"
+      ],
+      "forbidden_aliases": []
+    },
+    {
+      "concept": "质量门控",
+      "canonical_zh": "质量门控",
+      "source_terms": [
+        "quality filtering",
+        "gating"
+      ],
+      "forbidden_aliases": [
+        "质量筛选"
+      ]
+    },
+    {
+      "concept": "目标类别文本描述",
+      "canonical_zh": "目标类别文本描述",
+      "source_terms": [
+        "text prompt",
+        "text template"
+      ],
+      "forbidden_aliases": [
+        "文本提示"
+      ]
+    },
+    {
+      "concept": "图像分割基础模型",
+      "canonical_zh": "图像分割基础模型",
+      "source_terms": [
+        "SAM",
+        "SAM2",
+        "Segment Anything"
+      ],
+      "forbidden_aliases": [
+        "SAM模型",
+        "SAM2模型"
+      ]
+    },
+    {
+      "concept": "冻结的通用视觉编码器",
+      "canonical_zh": "冻结的通用视觉编码器",
+      "source_terms": [
+        "DINOv3",
+        "DINO"
+      ],
+      "forbidden_aliases": [
+        "DINOv3模型"
+      ]
+    },
+    {
+      "concept": "冻结的图文预训练文本编码器",
+      "canonical_zh": "冻结的图文预训练文本编码器",
+      "source_terms": [
+        "CLIP"
+      ],
+      "forbidden_aliases": [
+        "CLIP模型"
+      ]
+    },
+    {
+      "concept": "低秩适配",
+      "canonical_zh": "低秩适配",
+      "source_terms": [
+        "LoRA"
+      ],
+      "forbidden_aliases": [
+        "LoRA微调"
+      ]
+    },
+    {
+      "concept": "图像投影头",
+      "canonical_zh": "图像投影头",
+      "source_terms": [
+        "img_head"
+      ],
+      "forbidden_aliases": []
+    },
+    {
+      "concept": "文本投影头",
+      "canonical_zh": "文本投影头",
+      "source_terms": [
+        "txt_head"
+      ],
+      "forbidden_aliases": []
+    },
+    {
+      "concept": "弱增强视图/强增强视图",
+      "canonical_zh": "弱增强视图/强增强视图",
+      "source_terms": [
+        "weak view",
+        "strong view"
+      ],
+      "forbidden_aliases": []
+    },
+    {
+      "concept": "平衡采样",
+      "canonical_zh": "平衡采样",
+      "source_terms": [
+        "balanced sampling",
+        "WeightedRandomSampler"
+      ],
+      "forbidden_aliases": []
+    }
+  ],
+  "formula_inventory": [
+    {
+      "source_id": "E001",
+      "source_number": "(1)",
+      "technical_role": "训练图文对齐投影头的对比式对齐目标",
+      "disposition": "specification-equation-1"
+    },
+    {
+      "source_id": "E002",
+      "source_number": "(2)",
+      "technical_role": "由图像块标记与文本特征计算提示点候选评分图",
+      "disposition": "specification-equation-2"
+    },
+    {
+      "source_id": "E003",
+      "source_number": "(3)",
+      "technical_role": "将评分最高图像块索引换算为图像平面提示点坐标",
+      "disposition": "specification-equation-3"
+    },
+    {
+      "source_id": "E009",
+      "source_number": "(4)",
+      "technical_role": "由真实掩膜构造目标内部训练提示点",
+      "disposition": "specification-equation-4"
+    },
+    {
+      "source_id": "E007",
+      "source_number": "(5)",
+      "technical_role": "有标注样本的真实监督损失",
+      "disposition": "specification-equation-5"
+    },
+    {
+      "source_id": "E004",
+      "source_number": "(6)",
+      "technical_role": "无标注样本的伪标签一致性损失",
+      "disposition": "specification-equation-6"
+    },
+    {
+      "source_id": "E005",
+      "source_number": "(7)",
+      "technical_role": "总训练目标（含预热系数）",
+      "disposition": "specification-equation-7"
+    },
+    {
+      "source_id": "E006",
+      "source_number": "(8)",
+      "technical_role": "教师参数 EMA 更新规则",
+      "disposition": "specification-equation-8"
+    },
+    {
+      "source_id": "E008",
+      "source_number": "(9)",
+      "technical_role": "平衡采样权重",
+      "disposition": "specification-equation-9"
+    }
+  ],
+  "figure_inventory": [
+    {
+      "source_id": "P003",
+      "source_number": "阶段A图文对齐结构",
+      "type": "methodology",
+      "disposition": "redraw-as-figure-2"
+    },
+    {
+      "source_id": "P002",
+      "source_number": "总体结构流程图",
+      "type": "methodology",
+      "disposition": "redraw-as-figure-3"
+    },
+    {
+      "source_id": "P008",
+      "source_number": "组件消融表",
+      "type": "result",
+      "disposition": "not-a-patent-figure"
+    }
+  ],
+  "abstract_figure_number": 1,
+  "assumptions": [
+    "目标法域为中国",
+    "保护对象以方法权利要求为主；是否增加装置、电子设备及计算机可读存储介质类权利要求待发明人确认",
+    "正式文本使用功能上位术语，具体模型名称仅出现在实施例中"
+  ],
+  "invention_concept": {
+    "technical_problem": "在医学图像等标注昂贵的目标域中，如何在仅有少量真实标注的条件下，使预训练图像分割基础模型免依赖人工交互提示、并在分布偏移下稳定输出准确的目标分割掩膜；直接弱监督微调易过拟合，而测试阶段缺少与训练一致的提示来源导致性能受限",
+    "technical_means": "以图文对齐提示点生成模块将目标类别文本描述经冻结通用视觉编码器与冻结文本编码器、轻量投影头转换为目标内部提示点；以师生半监督自训练模块让学生模型在少量真实掩膜与教师模型（学生模型的指数移动平均拷贝）经质量门控产生的伪标签共同约束下，仅通过低秩适配完成域适配，并以平衡采样保证真实监督占比",
+    "technical_effect": "测试与部署阶段无需人工提示与真实掩膜即可获得目标内部提示点；少量标注预算下两模块互补，在分布偏移大的难域获得稳定且显著的分割提升；伪标签经质量门控与低权重约束，不破坏基础模型既有能力"
+  },
+  "evidence_ledger": [
+    {
+      "id": "F1",
+      "feature": "将目标域图像集按固定随机种子划分为少量有标注样本与其余无标注样本；有标注样本的掩膜仅用于训练与监督，无标注样本的掩膜不进入损失",
+      "source_ids": [
+        "P011",
+        "C006"
+      ],
+      "source_location": "datasets/ISIC.py 第35-62行；PROJECT_ARCHITECTURE 第3.1-3.2节",
+      "technical_role": "建立半监督数据协议",
+      "effect": "保证无标注样本的标注不被泄露，真实监督样本少而稳定",
+      "support_status": "explicit",
+      "destination": "claim1"
+    },
+    {
+      "id": "F2",
+      "feature": "同一批少量有标注参考图像既用于训练图文对齐投影头，又用于学生模型的真实分割监督",
+      "source_ids": [
+        "P011",
+        "C002",
+        "C004"
+      ],
+      "source_location": "PROJECT_ARCHITECTURE 第3.1、11节；train_medical.py",
+      "technical_role": "少量标注的双重复用",
+      "effect": "少量标注预算下同时获得可靠提示点与真实监督锚点",
+      "support_status": "explicit",
+      "destination": "claim1"
+    },
+    {
+      "id": "F3",
+      "feature": "用冻结的通用视觉编码器提取参考图像与待处理图像的图像块标记；用冻结的图文预训练文本编码器将目标类别文本描述编码为文本特征",
+      "source_ids": [
+        "C001",
+        "C002",
+        "P004"
+      ],
+      "source_location": "common.py 第64-141行",
+      "technical_role": "多模态特征提取（骨干冻结）",
+      "effect": "不引入大规模可训练参数即可获得语义对齐的块级与文本级特征",
+      "support_status": "explicit",
+      "destination": "claim1"
+    },
+    {
+      "id": "F4",
+      "feature": "以参考图像的块级前景/非前景标记与文本特征为监督，训练轻量图像投影头与文本投影头（两层线性映射加非线性与归一化），优化目标包含前景-文本拉近、非前景-文本推远、前景-非前景分离三项",
+      "source_ids": [
+        "E001",
+        "C001",
+        "C002",
+        "P003"
+      ],
+      "source_location": "train_medical.py 第125-129行；common.py 第30-42行",
+      "technical_role": "将通用视觉块特征映射到与文本特征可比的语义空间",
+      "effect": "目标区域块特征与类别文本相似度显著高于背景，使文本能定位目标",
+      "support_status": "explicit",
+      "destination": "claim1, claim2"
+    },
+    {
+      "id": "F5",
+      "feature": "对每张待处理图像，计算其图像块标记经图像投影头后的特征与文本特征经文本投影头后特征的余弦相似度，形成覆盖图像的评分图",
+      "source_ids": [
+        "E002",
+        "C003",
+        "P004"
+      ],
+      "source_location": "prompt_generator.py 第127-140行",
+      "technical_role": "文本引导的目标定位",
+      "effect": "把类别语义转成逐块目标响应，无需人工交互即可定位",
+      "support_status": "explicit",
+      "destination": "claim1, claim3"
+    },
+    {
+      "id": "F6",
+      "feature": "选取评分最高的图像块，将其中心映射回原图坐标，作为馈入图像分割基础模型的单正提示点",
+      "source_ids": [
+        "E003",
+        "C003",
+        "P004"
+      ],
+      "source_location": "prompt_generator.py 第271-291行",
+      "technical_role": "提示点生成",
+      "effect": "测试与部署阶段不依赖真实掩膜即可获得目标内部提示",
+      "support_status": "explicit",
+      "destination": "claim1"
+    },
+    {
+      "id": "F7",
+      "feature": "有标注样本训练时，从真实掩膜内部（经腐蚀后区域中距前景中心最近处）构造提示点，替换对齐提示点",
+      "source_ids": [
+        "E009",
+        "C004"
+      ],
+      "source_location": "adaptation.py 第21-46行",
+      "technical_role": "提升有标注分支提示质量",
+      "effect": "真实监督阶段提示点稳定位于目标内部",
+      "support_status": "explicit",
+      "destination": "claim5"
+    },
+    {
+      "id": "F8",
+      "feature": "学生模型为图像分割基础模型加低秩适配（冻结基座，在图像编码器注意力查询/值投影插入低秩增量）；教师模型为学生模型的指数移动平均深拷贝，冻结且不接收梯度",
+      "source_ids": [
+        "P010",
+        "C005",
+        "C007",
+        "E006"
+      ],
+      "source_location": "sam_lora.py 第16-61行；tools.py 第14-19行",
+      "technical_role": "参数高效适配与稳定教师",
+      "effect": "少量适配参数完成域适配；教师伪标签时序稳定",
+      "support_status": "explicit",
+      "destination": "claim1, claim6"
+    },
+    {
+      "id": "F9",
+      "feature": "教师模型在弱增强视图上依据提示点生成候选掩膜，经质量门控（教师自评质量低于阈值、空掩膜、面积超过图像设定比例的掩膜、新增像素不足的候选被拒绝）后作为伪标签",
+      "source_ids": [
+        "C003",
+        "P005"
+      ],
+      "source_location": "prompt_generator.py 第143-269行；PROJECT_ARCHITECTURE 第9.2节",
+      "technical_role": "伪标签质量控制",
+      "effect": "只让高置信伪标签参与训练，抑制噪声累积",
+      "support_status": "explicit",
+      "destination": "claim1, claim4"
+    },
+    {
+      "id": "F10",
+      "feature": "学生模型在强增强视图上预测，有标注样本与完整真实掩膜计算监督损失，无标注样本与通过门控的伪标签计算一致性损失",
+      "source_ids": [
+        "E004",
+        "E007",
+        "C004"
+      ],
+      "source_location": "adaptation.py 第264-337行",
+      "technical_role": "双分支训练目标",
+      "effect": "真实监督提供稳定锚点，伪标签扩大无标注数据覆盖",
+      "support_status": "explicit",
+      "destination": "claim1"
+    },
+    {
+      "id": "F11",
+      "feature": "伪标签损失以远小于真实监督的权重进入总目标，并在训练早期若干轮内按比例预热",
+      "source_ids": [
+        "E005",
+        "C008"
+      ],
+      "source_location": "adaptation.py 第374-381行；base_config.py",
+      "technical_role": "防止伪标签主导更新",
+      "effect": "少量可靠伪标签不破坏基础模型的既有分割能力",
+      "support_status": "explicit",
+      "destination": "claim1, claim7"
+    },
+    {
+      "id": "F12",
+      "feature": "训练采样按有标注/无标注各约一半的期望概率进行平衡加权随机采样",
+      "source_ids": [
+        "E008",
+        "C006"
+      ],
+      "source_location": "ISIC.py 第274-302行",
+      "technical_role": "防止少量真实监督被淹没",
+      "effect": "少量标注预算下真实监督仍持续稳定学生模型",
+      "support_status": "explicit",
+      "destination": "claim1, claim8"
+    },
+    {
+      "id": "F13",
+      "feature": "每轮训练后用验证集指标选择历史验证指标最高的学生模型权重；训练结束后在独立测试集上评估一次，输出目标分割掩膜",
+      "source_ids": [
+        "C004",
+        "P002"
+      ],
+      "source_location": "adaptation.py 第445-581行",
+      "technical_role": "模型选择与最终输出",
+      "effect": "以验证驱动的选模和独立测试给出可信的目标掩膜输出",
+      "support_status": "explicit",
+      "destination": "claim1"
+    },
+    {
+      "id": "F14",
+      "feature": "验证与测试阶段同样由对齐提示点驱动，不读取真实掩膜生成提示",
+      "source_ids": [
+        "P002",
+        "C004"
+      ],
+      "source_location": "PROJECT_ARCHITECTURE 第5.2节",
+      "technical_role": "保持部署条件一致",
+      "effect": "评估与部署口径一致，避免掩膜信息泄露",
+      "support_status": "explicit",
+      "destination": "claim9"
+    },
+    {
+      "id": "F15",
+      "feature": "可选背景分支：以背景文本描述训练第二组投影头，生成负提示点以约束过分割",
+      "source_ids": [
+        "C003"
+      ],
+      "source_location": "prompt_generator.py 第67-93行、第106-114行",
+      "technical_role": "可选的负提示约束",
+      "effect": "抑制分割基础模型的过分割倾向",
+      "support_status": "explicit",
+      "destination": "claim10"
+    },
+    {
+      "id": "F16",
+      "feature": "效果证据：少量标注预算下两模块单独使用与组合使用的逐数据集消融显示组合显著优于任一单模块；图文联合对齐优于单一模态定位",
+      "source_ids": [
+        "P008",
+        "P009"
+      ],
+      "source_location": "组会汇报第223-243行；paper_ready/tables/ablation_group2_*.tex",
+      "technical_role": "有益效果佐证",
+      "effect": "两模块协同是达到可用分割性能的必要条件",
+      "support_status": "explicit",
+      "destination": "specification-beneficial-effects"
+    }
+  ],
+  "claims": [
+    {
+      "number": 1,
+      "text": "一种基于图文对齐提示点生成与师生半监督自训练的图像分割方法，其特征在于，包括以下步骤：S1，获取目标域的图像集合，按照固定随机种子将所述图像集合划分为包含少量有标注样本的第一子集与其余无标注样本的第二子集，所述有标注样本携带目标区域的真实掩膜，所述无标注样本的掩膜不参与训练；S2，利用所述第一子集中的有标注样本及目标类别的文本描述，训练图像投影头和文本投影头：将冻结的通用视觉编码器提取的有标注样本的图像块标记依据所述真实掩膜划分为前景图像块与非前景图像块，将所述目标类别的文本描述经冻结的图文预训练文本编码器编码为文本特征，以预设对齐目标训练所述图像投影头和所述文本投影头，所述预设对齐目标包括使前景图像块经所述图像投影头投影后的特征与所述文本特征经所述文本投影头投影后的特征相互接近、使非前景图像块经所述图像投影头投影后的特征与经所述文本投影头投影后的特征相互远离、以及使前景图像块与非前景图像块经所述图像投影头投影后的特征相互分离；S3，对于待处理图像，利用冻结的通用视觉编码器提取其图像块标记并经所述图像投影头投影，计算所述图像块标记经所述图像投影头投影后的特征与所述文本特征经所述文本投影头投影后的特征的相似度，得到覆盖所述待处理图像的评分图，将评分最高的图像块的中心映射回所述待处理图像的坐标，生成第一提示点；S4，在预训练图像分割基础模型上插入低秩适配参数并冻结所述预训练图像分割基础模型的原始参数，得到学生模型，将所述学生模型深拷贝并冻结后作为教师模型的初始参数；S5，对于所述第二子集中的无标注样本，将其弱增强视图与所述第一提示点输入所述教师模型，生成候选掩膜，对所述候选掩膜进行质量门控，将通过所述质量门控的候选掩膜作为对应无标注样本的伪标签；S6，对于所述第一子集中的有标注样本，由所述真实掩膜内部生成第二提示点，将所述有标注样本的强增强视图与所述第二提示点输入所述学生模型，得到第一预测掩膜，计算所述第一预测掩膜与所述真实掩膜之间的监督损失；S7，对于所述第二子集中的无标注样本，将其强增强视图与所述第一提示点输入所述学生模型，得到第二预测掩膜，计算所述第二预测掩膜与对应伪标签之间的一致性损失，其中，所述一致性损失连同小于所述监督损失权重的预设权重及预热系数计入总损失；S8，依据所述总损失更新所述学生模型的低秩适配参数，并以预设动量将更新后的学生模型参数指数移动平均至所述教师模型；S9，重复执行S5至S8直至达到设定训练轮数，训练过程中对所述第一子集与所述第二子集按照各自预设的期望概率进行平衡加权采样，每轮训练结束后依据验证集分割指标保存验证指标最高的学生模型；S10，将待分割图像输入验证指标最高的学生模型，并配合按S3生成的第一提示点，输出所述待分割图像中目标类别的分割掩膜。"
+    },
+    {
+      "number": 2,
+      "text": "根据权利要求1所述的方法，其特征在于，S2中，所述预设对齐目标为：L＝Lp＋Ln＋0.5Ls，其中，Lp＝1−mean(cos(h_img(f+),h_txt(t)))，Ln＝ReLU(mean(cos(h_img(f−),h_txt(t)))＋m)，Ls＝ReLU(mean(cos(h_img(f+),h_img(f−)))＋m)，f+表示前景图像块标记的均值，f−表示非前景图像块标记的均值，t表示所述文本特征，m表示预设间隔，h_img(·)表示所述图像投影头，h_txt(·)表示所述文本投影头，cos(·,·)表示余弦相似度运算，mean(·)表示均值运算，ReLU(·)表示修正线性单元运算。"
+    },
+    {
+      "number": 3,
+      "text": "根据权利要求1或2所述的方法，其特征在于，S2中，将所述真实掩膜映射到与所述图像块标记对应的图像块网格，与所述目标区域有覆盖的图像块标记为前景图像块，其余图像块标记为非前景图像块。"
+    },
+    {
+      "number": 4,
+      "text": "根据权利要求1所述的方法，其特征在于，S3中，所述相似度为余弦相似度，所述评分最高的图像块通过取所述相似度的最大值确定，所述图像块的中心按照该图像块所在的行列序号、该图像块的中心偏移量、所述待处理图像的尺寸以及所述图像块网格的尺寸映射回所述待处理图像的坐标。"
+    },
+    {
+      "number": 5,
+      "text": "根据权利要求1所述的方法，其特征在于，S6中，由所述真实掩膜内部生成第二提示点包括：对所述真实掩膜进行腐蚀运算得到腐蚀区域，在所述腐蚀区域内选取与所述目标区域中心距离最近的像素点作为所述第二提示点；当所述腐蚀区域为空时，在所述目标区域内选取与所述目标区域中心距离最近的像素点作为所述第二提示点。"
+    },
+    {
+      "number": 6,
+      "text": "根据权利要求1所述的方法，其特征在于，S5中，所述质量门控包括以下至少之一：拒绝所述教师模型自评质量低于预设质量阈值的候选掩膜；拒绝空候选掩膜；拒绝面积占所述无标注样本图像面积比例超过预设面积比例的候选掩膜；拒绝相对已接受伪标签新增像素数低于预设新增像素数的候选掩膜。"
+    },
+    {
+      "number": 7,
+      "text": "根据权利要求1或6所述的方法，其特征在于，S5中，若所述候选掩膜未通过所述质量门控，则对应的无标注样本不参与S7中所述一致性损失的计算。"
+    },
+    {
+      "number": 8,
+      "text": "根据权利要求1所述的方法，其特征在于，S7中，所述一致性损失包括所述第二预测掩膜与所述伪标签之间的焦点损失与骰子损失，以及所述学生模型输出的质量预测与所述第二预测掩膜同所述伪标签之间交并比之间的均方误差项。"
+    },
+    {
+      "number": 9,
+      "text": "根据权利要求1所述的方法，其特征在于，S7中，所述预热系数随训练轮数递增，并在达到设定轮数后取最大值1。"
+    },
+    {
+      "number": 10,
+      "text": "根据权利要求1所述的方法，其特征在于，S4中，所述低秩适配参数插入于所述预训练图像分割基础模型的图像编码器中各注意力块的查询投影与值投影，所述低秩适配的秩为预设值。"
+    },
+    {
+      "number": 11,
+      "text": "根据权利要求1所述的方法，其特征在于，S2中，所述通用视觉编码器为基于自监督预训练的视觉Transformer模型，所述图文预训练文本编码器为图文对比预训练模型的文本编码器，所述图像投影头和所述文本投影头均为包含线性层、非线性激活层与归一化层的多层感知机。"
+    },
+    {
+      "number": 12,
+      "text": "根据权利要求1所述的方法，其特征在于，S2中，所述目标类别的文本描述包括多条同义文本模板，所述文本特征为各条同义文本模板经所述图文预训练文本编码器编码并经所述文本投影头投影后的均值。"
+    },
+    {
+      "number": 13,
+      "text": "根据权利要求1所述的方法，其特征在于，S3中，还生成负提示点：将背景文本描述经所述图文预训练文本编码器编码并经所述文本投影头投影后的背景文本特征，与经所述图像投影头投影后的图像块标记计算第二评分图，将第二评分最高的图像块中心映射回所述待处理图像的坐标作为负提示点，所述负提示点与所述第一提示点一并输入所述学生模型和所述教师模型。"
+    },
+    {
+      "number": 14,
+      "text": "根据权利要求1所述的方法，其特征在于，S5中，所述质量门控为多轮迭代：每轮选取当前评分最高且未被已接受伪标签覆盖的图像块生成候选掩膜，通过所述质量门控的候选掩膜并入已接受伪标签并抑制对应图像块的评分，重复至设定轮数。"
+    },
+    {
+      "number": 15,
+      "text": "根据权利要求1所述的方法，其特征在于，S3中，选取评分最高的前k个图像块，将各图像块的中心映射回所述待处理图像的坐标，生成k个第一提示点，k为大于1的预设整数。"
+    },
+    {
+      "number": 16,
+      "text": "根据权利要求1所述的方法，其特征在于，S10中，生成所述第一提示点时仅使用所述待分割图像与所述目标类别的文本描述，不读取所述待分割图像的真实掩膜。"
+    }
+  ],
+  "claim_feature_map": [
+    {
+      "claim_number": 1,
+      "feature": "S1 按固定种子划分少量有标注/无标注子集，无标注掩膜不参与训练",
+      "evidence_ids": [
+        "F1"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例1，S1"
+      ]
+    },
+    {
+      "claim_number": 1,
+      "feature": "S2 同一批有标注样本训练图文投影头（冻结骨干+三项对齐目标）",
+      "evidence_ids": [
+        "F2",
+        "F3",
+        "F4"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例1，S2；实施例2"
+      ]
+    },
+    {
+      "claim_number": 1,
+      "feature": "S3 评分图+最高分块中心生成第一提示点",
+      "evidence_ids": [
+        "F5",
+        "F6"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例1，S3；实施例2"
+      ]
+    },
+    {
+      "claim_number": 1,
+      "feature": "S4 学生模型=分割基础模型+低秩适配；教师=学生EMA深拷贝",
+      "evidence_ids": [
+        "F8"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例1，S4；实施例3"
+      ]
+    },
+    {
+      "claim_number": 1,
+      "feature": "S5 教师弱增强生成候选掩膜+质量门控得伪标签",
+      "evidence_ids": [
+        "F9"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例1，S5；实施例3"
+      ]
+    },
+    {
+      "claim_number": 1,
+      "feature": "S6 有标注样本GT内部点+强增强+真实掩膜监督损失",
+      "evidence_ids": [
+        "F7",
+        "F10"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例1，S6；实施例3"
+      ]
+    },
+    {
+      "claim_number": 1,
+      "feature": "S7 无标注样本强增强+一致性损失（低权重+预热）",
+      "evidence_ids": [
+        "F10",
+        "F11"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例1，S7；实施例3"
+      ]
+    },
+    {
+      "claim_number": 1,
+      "feature": "S8 更新低秩适配参数+EMA教师更新",
+      "evidence_ids": [
+        "F8"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例1，S8；实施例3"
+      ]
+    },
+    {
+      "claim_number": 1,
+      "feature": "S9 平衡加权采样+验证选模",
+      "evidence_ids": [
+        "F12",
+        "F13"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例1，S9；实施例3"
+      ]
+    },
+    {
+      "claim_number": 1,
+      "feature": "S10 输出目标类别分割掩膜",
+      "evidence_ids": [
+        "F13"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例1，S10"
+      ]
+    },
+    {
+      "claim_number": 2,
+      "feature": "对齐目标公式及符号定义",
+      "evidence_ids": [
+        "F4"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例2，公式(1)"
+      ]
+    },
+    {
+      "claim_number": 3,
+      "feature": "掩膜到图像块网格的前景/非前景划分",
+      "evidence_ids": [
+        "F4"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例2"
+      ]
+    },
+    {
+      "claim_number": 4,
+      "feature": "余弦相似度取最大值及坐标映射规则",
+      "evidence_ids": [
+        "F5",
+        "F6"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例2，公式(2)(3)"
+      ]
+    },
+    {
+      "claim_number": 5,
+      "feature": "GT掩膜腐蚀+近中心点构造第二提示点",
+      "evidence_ids": [
+        "F7"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例3，公式(4)"
+      ]
+    },
+    {
+      "claim_number": 6,
+      "feature": "质量门控四类拒绝条件",
+      "evidence_ids": [
+        "F9"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例3"
+      ]
+    },
+    {
+      "claim_number": 7,
+      "feature": "未过门控样本不计一致性损失",
+      "evidence_ids": [
+        "F9"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例3"
+      ]
+    },
+    {
+      "claim_number": 8,
+      "feature": "一致性损失=focal+dice+0.1×IoU均方误差",
+      "evidence_ids": [
+        "F10"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例3，公式(6)"
+      ]
+    },
+    {
+      "claim_number": 9,
+      "feature": "预热系数随轮数递增",
+      "evidence_ids": [
+        "F11"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例3，公式(7)"
+      ]
+    },
+    {
+      "claim_number": 10,
+      "feature": "低秩适配插入位置与秩",
+      "evidence_ids": [
+        "F8"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例3"
+      ]
+    },
+    {
+      "claim_number": 11,
+      "feature": "编码器与投影头结构替代",
+      "evidence_ids": [
+        "F3",
+        "F4"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例2、实施例4"
+      ]
+    },
+    {
+      "claim_number": 12,
+      "feature": "多条同义文本模板取均值",
+      "evidence_ids": [
+        "F3"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例2"
+      ]
+    },
+    {
+      "claim_number": 13,
+      "feature": "背景负提示点可选分支",
+      "evidence_ids": [
+        "F15"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例4"
+      ]
+    },
+    {
+      "claim_number": 14,
+      "feature": "多轮迭代伪标签并集扩展",
+      "evidence_ids": [
+        "F9"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例4"
+      ]
+    },
+    {
+      "claim_number": 15,
+      "feature": "前k个图像块多点提示扩展",
+      "evidence_ids": [
+        "F6"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例4"
+      ]
+    },
+    {
+      "claim_number": 16,
+      "feature": "部署时提示点生成不读取真实掩膜",
+      "evidence_ids": [
+        "F14"
+      ],
+      "specification_locations": [
+        "具体实施方式，实施例3，验证与测试"
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "number": 1,
+      "title": "方法流程图",
+      "type": "flowchart",
+      "orientation": "horizontal",
+      "claim_number": 1,
+      "complete_claim_flow": true,
+      "source_ids": [
+        "P002",
+        "P004"
+      ],
+      "nodes": [
+        {
+          "id": "S1",
+          "label": "S1：划分有标注/无标注子集",
+          "claim_step": "S1"
+        },
+        {
+          "id": "S2",
+          "label": "S2：训练图文对齐投影头",
+          "claim_step": "S2"
+        },
+        {
+          "id": "S3",
+          "label": "S3：生成第一提示点",
+          "claim_step": "S3"
+        },
+        {
+          "id": "S4",
+          "label": "S4：构建学生模型与教师模型",
+          "claim_step": "S4"
+        },
+        {
+          "id": "S5",
+          "label": "S5：教师生成伪标签并门控",
+          "claim_step": "S5"
+        },
+        {
+          "id": "S6",
+          "label": "S6：有标注样本监督损失",
+          "claim_step": "S6"
+        },
+        {
+          "id": "S7",
+          "label": "S7：无标注样本一致性损失",
+          "claim_step": "S7"
+        },
+        {
+          "id": "S8",
+          "label": "S8：更新学生低秩适配并EMA教师",
+          "claim_step": "S8"
+        },
+        {
+          "id": "S9",
+          "label": "S9：平衡采样与验证选模",
+          "claim_step": "S9"
+        },
+        {
+          "id": "S10",
+          "label": "S10：输出目标类别的分割掩膜",
+          "claim_step": "S10"
+        }
+      ],
+      "edges": [
+        {
+          "from": "S1",
+          "to": "S2",
+          "label": ""
+        },
+        {
+          "from": "S2",
+          "to": "S3",
+          "label": ""
+        },
+        {
+          "from": "S3",
+          "to": "S4",
+          "label": ""
+        },
+        {
+          "from": "S4",
+          "to": "S5",
+          "label": ""
+        },
+        {
+          "from": "S6",
+          "to": "S7",
+          "label": ""
+        },
+        {
+          "from": "S7",
+          "to": "S8",
+          "label": ""
+        },
+        {
+          "from": "S8",
+          "to": "S9",
+          "label": ""
+        },
+        {
+          "from": "S9",
+          "to": "S10",
+          "label": ""
+        },
+        {
+          "from": "S5",
+          "to": "S6",
+          "label": ""
+        },
+        {
+          "from": "S9",
+          "to": "S10",
+          "label": ""
+        },
+        {
+          "from": "S9",
+          "to": "S5",
+          "label": "循环至设定轮数"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "图文对齐提示点生成模块结构示意图",
+      "type": "methodology",
+      "orientation": "horizontal",
+      "source_ids": [
+        "P003",
+        "C001",
+        "C003"
+      ],
+      "nodes": [
+        {
+          "id": "ref",
+          "label": "有标注参考图像及掩膜（训练阶段）"
+        },
+        {
+          "id": "test",
+          "label": "待处理图像（运行时）"
+        },
+        {
+          "id": "text",
+          "label": "目标类别文本描述"
+        },
+        {
+          "id": "vis",
+          "label": "冻结通用视觉编码器"
+        },
+        {
+          "id": "txt",
+          "label": "冻结文本编码器"
+        },
+        {
+          "id": "img_h",
+          "label": "图像投影头（仅训练阶段更新）"
+        },
+        {
+          "id": "txt_h",
+          "label": "文本投影头（仅训练阶段更新）"
+        },
+        {
+          "id": "score",
+          "label": "图像块-文本相似度评分图"
+        },
+        {
+          "id": "point",
+          "label": "第一提示点（最高分图像块中心）"
+        },
+        {
+          "id": "sam",
+          "label": "图像分割基础模型输出目标类别分割掩膜"
+        }
+      ],
+      "edges": [
+        {
+          "from": "ref",
+          "to": "vis",
+          "label": "训练阶段"
+        },
+        {
+          "from": "test",
+          "to": "vis",
+          "label": ""
+        },
+        {
+          "from": "text",
+          "to": "txt",
+          "label": ""
+        },
+        {
+          "from": "vis",
+          "to": "img_h",
+          "label": "图像块标记"
+        },
+        {
+          "from": "txt",
+          "to": "txt_h",
+          "label": ""
+        },
+        {
+          "from": "img_h",
+          "to": "score",
+          "label": ""
+        },
+        {
+          "from": "txt_h",
+          "to": "score",
+          "label": ""
+        },
+        {
+          "from": "score",
+          "to": "point",
+          "label": "取最高分图像块"
+        },
+        {
+          "from": "point",
+          "to": "sam",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "师生半监督自训练模块结构示意图",
+      "type": "methodology",
+      "orientation": "horizontal",
+      "source_ids": [
+        "P002",
+        "C004",
+        "E006"
+      ],
+      "nodes": [
+        {
+          "id": "prompt",
+          "label": "第一提示点（来自图文对齐模块）"
+        },
+        {
+          "id": "data",
+          "label": "训练图像集（有标注+掩膜/无标注）"
+        },
+        {
+          "id": "samp",
+          "label": "平衡采样（有/无标注各约50%）"
+        },
+        {
+          "id": "teacher",
+          "label": "教师模型（弱增强视图，冻结）"
+        },
+        {
+          "id": "gate",
+          "label": "质量门控（质量/面积/新增像素）"
+        },
+        {
+          "id": "pseudo",
+          "label": "伪标签"
+        },
+        {
+          "id": "gt_mask",
+          "label": "有标注样本及真实掩膜"
+        },
+        {
+          "id": "gt_point",
+          "label": "GT内部提示点（腐蚀近心）"
+        },
+        {
+          "id": "student",
+          "label": "学生模型（强增强视图，低秩适配可训练）"
+        },
+        {
+          "id": "loss",
+          "label": "监督损失+一致性损失（低权重预热）"
+        },
+        {
+          "id": "upd",
+          "label": "低秩适配参数更新"
+        },
+        {
+          "id": "ema",
+          "label": "EMA教师参数更新"
+        },
+        {
+          "id": "final",
+          "label": "验证选模并输出目标类别分割掩膜"
+        }
+      ],
+      "edges": [
+        {
+          "from": "prompt",
+          "to": "teacher",
+          "label": ""
+        },
+        {
+          "from": "prompt",
+          "to": "student",
+          "label": ""
+        },
+        {
+          "from": "data",
+          "to": "samp",
+          "label": ""
+        },
+        {
+          "from": "samp",
+          "to": "teacher",
+          "label": ""
+        },
+        {
+          "from": "samp",
+          "to": "gt_mask",
+          "label": ""
+        },
+        {
+          "from": "gt_mask",
+          "to": "gt_point",
+          "label": ""
+        },
+        {
+          "from": "gt_point",
+          "to": "student",
+          "label": ""
+        },
+        {
+          "from": "teacher",
+          "to": "gate",
+          "label": ""
+        },
+        {
+          "from": "gate",
+          "to": "pseudo",
+          "label": ""
+        },
+        {
+          "from": "pseudo",
+          "to": "student",
+          "label": ""
+        },
+        {
+          "from": "student",
+          "to": "loss",
+          "label": ""
+        },
+        {
+          "from": "loss",
+          "to": "upd",
+          "label": ""
+        },
+        {
+          "from": "upd",
+          "to": "final",
+          "label": ""
+        },
+        {
+          "from": "upd",
+          "to": "ema",
+          "label": ""
+        },
+        {
+          "from": "ema",
+          "to": "teacher",
+          "label": "EMA同步"
+        }
+      ]
+    }
+  ],
+  "specification": {
+    "technical_field": [
+      "本发明涉及图像分割与深度学习技术领域，特别涉及一种基于图文对齐提示点生成与师生半监督自训练的图像分割方法。"
+    ],
+    "background": [
+      "预训练图像分割基础模型（例如Segment Anything系列模型）通过大规模数据预训练获得了提示驱动分割能力：给定图像与提示（点、框或掩膜），即可输出对应目标的分割掩膜，在自然图像上表现出较强的零样本分割能力。",
+      "然而，在医学图像等与预训练数据分布差异较大的目标域中，直接使用上述基础模型的零样本能力通常难以获得可用精度；同时，测试阶段需要人工交互提供提示，成本高且难以规模化。若在目标域上对基础模型进行有监督微调，又需要大量精确标注，而医学图像标注代价高昂；在少量标注下直接微调还容易过拟合，损害基础模型已有能力。",
+      "现有技术中出现了基于弱监督自训练的适配方案：以自训练方式在目标域无标注图像上生成伪标签，并引入锚网络正则与对比损失稳定训练，仅对基础模型插入的低秩适配参数进行更新。该类方案缓解了过拟合问题，但其实验与部署阶段仍然依赖人工提示或由支持集掩膜生成的提示，测试阶段提示来源不一致成为性能瓶颈；此外，少量标注仅用于分割监督，未被同时用于改善提示生成，标注效率仍有提升空间。",
+      "因此，需要一种能够在测试与部署阶段免人工提示地生成目标提示，并充分利用少量标注与大量无标注图像的图像分割方法。"
+    ],
+    "invention_content": {
+      "problem": [
+        "针对上述问题，本发明要解决的技术问题是：在仅有少量标注的医学图像等目标域中，如何使预训练图像分割基础模型在测试与部署阶段免依赖人工交互提示、并在分布偏移下稳定输出准确的目标分割掩膜，同时避免少量标注下的过拟合。"
+      ],
+      "solution": [
+        "为解决上述技术问题，本发明提供一种基于图文对齐提示点生成与师生半监督自训练的图像分割方法，包括以下步骤：",
+        "S1，获取目标域的图像集合，按照固定随机种子将所述图像集合划分为包含少量有标注样本的第一子集与其余无标注样本的第二子集，所述有标注样本携带目标区域的真实掩膜，所述无标注样本的掩膜不参与训练；",
+        "S2，利用所述第一子集中的有标注样本及目标类别的文本描述，训练图像投影头和文本投影头：将冻结的通用视觉编码器提取的有标注样本的图像块标记依据所述真实掩膜划分为前景图像块与非前景图像块，将所述目标类别的文本描述经冻结的图文预训练文本编码器编码为文本特征，以预设对齐目标训练所述图像投影头和所述文本投影头，所述预设对齐目标包括使前景图像块经所述图像投影头投影后的特征与所述文本特征经所述文本投影头投影后的特征相互接近、使非前景图像块经所述图像投影头投影后的特征与经所述文本投影头投影后的特征相互远离、以及使前景图像块与非前景图像块经所述图像投影头投影后的特征相互分离；",
+        "S3，对于待处理图像，利用冻结的通用视觉编码器提取其图像块标记并经所述图像投影头投影，计算所述图像块标记经所述图像投影头投影后的特征与所述文本特征经所述文本投影头投影后的特征的相似度，得到覆盖所述待处理图像的评分图，将评分最高的图像块的中心映射回所述待处理图像的坐标，生成第一提示点；",
+        "S4，在预训练图像分割基础模型上插入低秩适配参数并冻结所述预训练图像分割基础模型的原始参数，得到学生模型，将所述学生模型深拷贝并冻结后作为教师模型的初始参数；",
+        "S5，对于所述第二子集中的无标注样本，将其弱增强视图与所述第一提示点输入所述教师模型，生成候选掩膜，对所述候选掩膜进行质量门控，将通过所述质量门控的候选掩膜作为对应无标注样本的伪标签；",
+        "S6，对于所述第一子集中的有标注样本，由所述真实掩膜内部生成第二提示点，将所述有标注样本的强增强视图与所述第二提示点输入所述学生模型，得到第一预测掩膜，计算所述第一预测掩膜与所述真实掩膜之间的监督损失；",
+        "S7，对于所述第二子集中的无标注样本，将其强增强视图与所述第一提示点输入所述学生模型，得到第二预测掩膜，计算所述第二预测掩膜与对应伪标签之间的一致性损失，其中，所述一致性损失连同小于所述监督损失权重的预设权重及预热系数计入总损失；",
+        "S8，依据所述总损失更新所述学生模型的低秩适配参数，并以预设动量将更新后的学生模型参数指数移动平均至所述教师模型；",
+        "S9，重复执行S5至S8直至达到设定训练轮数，训练过程中对所述第一子集与所述第二子集按照各自预设的期望概率进行平衡加权采样，每轮训练结束后依据验证集分割指标保存验证指标最高的学生模型；",
+        "S10，将待分割图像输入验证指标最高的学生模型，并配合按S3生成的第一提示点，输出所述待分割图像中目标类别的分割掩膜。",
+        "本发明的方法可应用于皮肤病变、息肉等医学图像分割，也可推广至其他标注昂贵且分布偏移明显的图像分割场景。"
+      ],
+      "beneficial_effects": [
+        "1）免提示依赖：通过图文对齐将目标类别文本描述转换为目标内部提示点，测试与部署阶段无需人工交互提示，也无需读取真实掩膜生成提示，评估与部署口径一致；",
+        "2）少量标注双重复用：同一批少量有标注样本既用于训练图文对齐投影头，又用于学生模型的真实分割监督，在少量标注预算下同时获得可靠提示点与稳定监督锚点；",
+        "3）师生互补：图文对齐提示点解决分割什么，教师伪标签与真实监督解决怎么学，两者协同缺一不可，消融实验显示单独使用任一模块的分割性能显著低于组合使用；",
+        "4）训练稳定：伪标签经质量门控筛选、以远小于真实监督的权重并经预热后进入总损失，教师模型由学生模型指数移动平均得到，配合平衡采样，少量真实监督不被无标注伪标签淹没，基础模型既有能力不被破坏；",
+        "5）参数高效：仅更新插入图像编码器注意力块的低秩适配参数，冻结基础模型原始参数，显著降低可训练参数量与过拟合风险。"
+      ]
+    },
+    "figure_descriptions": [
+      "图1为本发明实施例提供的方法流程图，包括S1至S10十个步骤。",
+      "图2为本发明实施例提供的图文对齐提示点生成模块结构示意图，示出由输入图像与类别文本描述经冻结编码器、轻量投影头、相似度评分生成第一提示点并驱动图像分割基础模型的数据流。",
+      "图3为本发明实施例提供的师生半监督自训练模块结构示意图，示出按批次执行顺序的教师伪标签生成与门控、学生双分支损失、低秩适配参数更新与教师指数移动平均更新及其循环关系。"
+    ],
+    "equations": [
+      {
+        "number": 1,
+        "source_location": "train_medical.py 第125-129行；PROJECT_ARCHITECTURE_FOR_FIGURES.md 第4.4节",
+        "source_ids": [
+          "E001"
+        ],
+        "expression": "L = Lp + Ln + 0.5·Ls；Lp = 1 − mean(cos(h_img(f+), h_txt(t)))；Ln = ReLU(mean(cos(h_img(f−), h_txt(t))) + m)；Ls = ReLU(mean(cos(h_img(f+), h_img(f−))) + m)",
+        "latex": "L = L_{p} + L_{n} + 0.5 L_{s}, L_{p} = 1 - mean(cos(h_{img}(f^{+}), h_{txt}(t))), L_{n} = ReLU(mean(cos(h_{img}(f^{-}), h_{txt}(t))) + m), L_{s} = ReLU(mean(cos(h_{img}(f^{+}), h_{img}(f^{-}))) + m)",
+        "symbols": [
+          {
+            "symbol": "L",
+            "meaning": "图文对齐总损失"
+          },
+          {
+            "symbol": "L_p",
+            "meaning": "正对齐项，拉近前景块与文本特征"
+          },
+          {
+            "symbol": "L_n",
+            "meaning": "负对齐项，推远非前景块与文本特征"
+          },
+          {
+            "symbol": "L_s",
+            "meaning": "分离项，推远前景块与非前景块"
+          },
+          {
+            "symbol": "f^+",
+            "meaning": "前景图像块标记的均值"
+          },
+          {
+            "symbol": "f^-",
+            "meaning": "非前景图像块标记的均值"
+          },
+          {
+            "symbol": "t",
+            "meaning": "目标类别文本描述编码得到的文本特征"
+          },
+          {
+            "symbol": "m",
+            "meaning": "预设间隔，例如0.3"
+          },
+          {
+            "symbol": "h_img(·)",
+            "meaning": "图像投影头"
+          },
+          {
+            "symbol": "h_txt(·)",
+            "meaning": "文本投影头"
+          },
+          {
+            "symbol": "cos(·,·)",
+            "meaning": "余弦相似度运算"
+          },
+          {
+            "symbol": "mean(·)",
+            "meaning": "均值运算"
+          },
+          {
+            "symbol": "ReLU(·)",
+            "meaning": "修正线性单元运算"
+          }
+        ],
+        "technical_role": "训练图文对齐投影头的对比式对齐目标",
+        "description": "其中，f+表示前景图像块标记的均值，f−表示非前景图像块标记的均值，t表示文本特征，m表示预设间隔，h_img(·)表示图像投影头，h_txt(·)表示文本投影头，cos(·,·)表示余弦相似度运算，mean(·)表示均值运算，ReLU(·)表示修正线性单元运算。该公式处理参考图像的块级特征与文本特征：正对齐项使前景块投影特征与文本投影特征相互接近；负对齐项在两者相似度超过负间隔时施加推远；分离项使前景块与非前景块的投影特征相互分离。三者之和构成训练两个投影头的总目标，其技术效果是使目标区域对应的图像块在投影空间中与类别文本邻近，从而支持后续以文本定位目标。"
+      },
+      {
+        "number": 2,
+        "source_location": "prompt_generator.py 第127-140行；PROJECT_ARCHITECTURE_FOR_FIGURES.md 第5.1节",
+        "source_ids": [
+          "E002"
+        ],
+        "expression": "s_i = cos(h_img(z_i), q)，i = 1, 2, ..., N",
+        "latex": "s_{i} = cos(h_{img}(z_{i}), q)",
+        "symbols": [
+          {
+            "symbol": "s_i",
+            "meaning": "第i个图像块的提示点候选评分"
+          },
+          {
+            "symbol": "z_i",
+            "meaning": "第i个图像块标记"
+          },
+          {
+            "symbol": "q",
+            "meaning": "文本特征经文本投影头投影并归一化后的文本嵌入"
+          },
+          {
+            "symbol": "N",
+            "meaning": "图像块总数"
+          },
+          {
+            "symbol": "h_img(·)",
+            "meaning": "图像投影头"
+          },
+          {
+            "symbol": "cos(·,·)",
+            "meaning": "余弦相似度运算"
+          }
+        ],
+        "technical_role": "由图像块标记与文本特征计算提示点候选评分图",
+        "description": "其中，z_i表示待处理图像经冻结的通用视觉编码器提取的第i个图像块标记，h_img(·)表示图像投影头，q表示目标类别文本描述经冻结的图文预训练文本编码器编码、再经文本投影头投影并归一化后的文本嵌入，cos(·,·)表示余弦相似度运算。该公式对每个图像块计算其与类别文本的语义相近程度，全部图像块的评分构成覆盖待处理图像的评分图，其技术效果是把类别语义转换为逐块目标响应，为免人工提示的目标定位提供依据。"
+      },
+      {
+        "number": 3,
+        "source_location": "prompt_generator.py 第271-277行",
+        "source_ids": [
+          "E003"
+        ],
+        "expression": "x = (c + 0.5)·W / W_g；y = (r + 0.5)·H / H_g",
+        "latex": "x = (c + 0.5) W / W_{g}, y = (r + 0.5) H / H_{g}",
+        "symbols": [
+          {
+            "symbol": "x, y",
+            "meaning": "提示点在待处理图像中的横、纵坐标"
+          },
+          {
+            "symbol": "c, r",
+            "meaning": "最高分图像块所在的列、行序号"
+          },
+          {
+            "symbol": "W, H",
+            "meaning": "待处理图像的宽、高"
+          },
+          {
+            "symbol": "W_g, H_g",
+            "meaning": "图像块网格的列数、行数"
+          }
+        ],
+        "technical_role": "将评分最高图像块索引换算为图像平面提示点坐标",
+        "description": "其中，c、r分别表示评分最高的图像块在图像块网格中所处的列序号与行序号，W、H分别表示待处理图像的宽与高，W_g、H_g分别表示图像块网格的列数与行数。该公式以图像块中心加半个块偏移的方式，把网格坐标换算回原图坐标，输出可直接馈入图像分割基础模型提示编码器的提示点坐标，其技术效果是使语义定位结果落到目标内部的实际像素位置。"
+      },
+      {
+        "number": 4,
+        "source_location": "adaptation.py 第36-46行",
+        "source_ids": [
+          "E009"
+        ],
+        "expression": "E = {p | p ∈ M 且 p ∈ erode(M)}；c = mean_{p∈E}(p)；p* = argmin_{p∈E} (p − c)^2",
+        "latex": "c = mean(E), p^{*} = argmin_{p in E} (p - c)^{2}",
+        "symbols": [
+          {
+            "symbol": "M",
+            "meaning": "有标注样本的真实掩膜的前景区域"
+          },
+          {
+            "symbol": "erode(M)",
+            "meaning": "对M做形态学腐蚀后的区域"
+          },
+          {
+            "symbol": "E",
+            "meaning": "腐蚀后仍属于前景的像素集合"
+          },
+          {
+            "symbol": "c",
+            "meaning": "E的质心坐标"
+          },
+          {
+            "symbol": "p*",
+            "meaning": "由真实掩膜内部生成的第二提示点"
+          },
+          {
+            "symbol": "mean(·)",
+            "meaning": "均值运算"
+          },
+          {
+            "symbol": "argmin(·)",
+            "meaning": "取最小值运算"
+          }
+        ],
+        "technical_role": "由真实掩膜构造目标内部训练提示点",
+        "description": "其中，M表示有标注样本真实掩膜的前景区域，erode(M)表示对M做预设窗口形态学腐蚀后的区域，E表示腐蚀后仍属于前景的像素集合，c表示E的质心坐标，p*表示由真实掩膜内部生成的第二提示点，mean(·)表示均值运算，argmin(·)表示取最小值运算。该公式先从腐蚀区域中计算前景质心，再取区域内距质心最近的像素作为提示点；当目标过小导致腐蚀区域为空时，直接在前景区域内选取。其技术效果是使有标注样本训练时的提示点稳定位于目标内部并远离边界，提高真实监督分支的提示质量。"
+      },
+      {
+        "number": 5,
+        "source_location": "adaptation.py 第326-337行",
+        "source_ids": [
+          "E007"
+        ],
+        "expression": "L_sup = mean_i [ L_focal(Z_i, M_i) + L_dice(Z_i, M_i) ]",
+        "latex": "L_{sup} = mean_{i} [ L_{focal}(Z_{i}, M_{i}) + L_{dice}(Z_{i}, M_{i}) ]",
+        "symbols": [
+          {
+            "symbol": "L_sup",
+            "meaning": "有标注样本的监督损失"
+          },
+          {
+            "symbol": "Z_i",
+            "meaning": "第i个有标注样本经学生模型输出的第一预测掩膜"
+          },
+          {
+            "symbol": "M_i",
+            "meaning": "第i个有标注样本的真实掩膜"
+          },
+          {
+            "symbol": "L_focal(·,·)",
+            "meaning": "焦点损失"
+          },
+          {
+            "symbol": "L_dice(·,·)",
+            "meaning": "骰子损失"
+          },
+          {
+            "symbol": "mean_i(·)",
+            "meaning": "对有标注样本取均值"
+          }
+        ],
+        "technical_role": "有标注样本的真实监督损失",
+        "description": "其中，Z_i表示第i个有标注样本的强增强视图连同第二提示点输入学生模型后得到的第一预测掩膜，M_i表示该样本的完整真实掩膜，L_focal(·,·)表示焦点损失，L_dice(·,·)表示骰子损失，mean_i(·)表示对当前批次有标注样本取均值。该公式以完整真实掩膜（而非仅提示点）监督学生模型输出，其技术效果是为少量标注预算下的适配提供稳定、可靠的监督锚点。"
+      },
+      {
+        "number": 6,
+        "source_location": "adaptation.py 第291-294行、第374行",
+        "source_ids": [
+          "E004"
+        ],
+        "expression": "L_con = mean_j [ L_focal(Z^S_j, M^T_j) + L_dice(Z^S_j, M^T_j) + 0.1·MSE(q_j, IoU(Z^S_j, M^T_j)) ]",
+        "latex": "L_{con} = mean_{j} [ L_{focal}(Z^{S}_{j}, M^{T}_{j}) + L_{dice}(Z^{S}_{j}, M^{T}_{j}) + 0.1 MSE(q_{j}, IoU(Z^{S}_{j}, M^{T}_{j})) ]",
+        "symbols": [
+          {
+            "symbol": "L_con",
+            "meaning": "无标注样本的一致性损失"
+          },
+          {
+            "symbol": "Z^S_j",
+            "meaning": "第j个无标注样本经学生模型输出的第二预测掩膜"
+          },
+          {
+            "symbol": "M^T_j",
+            "meaning": "第j个无标注样本通过质量门控的伪标签"
+          },
+          {
+            "symbol": "q_j",
+            "meaning": "学生模型对第j个样本输出的质量预测"
+          },
+          {
+            "symbol": "IoU(·,·)",
+            "meaning": "两个掩膜的交并比"
+          },
+          {
+            "symbol": "MSE(·,·)",
+            "meaning": "均方误差"
+          },
+          {
+            "symbol": "mean_j(·)",
+            "meaning": "对有有效伪标签的无标注样本取均值"
+          }
+        ],
+        "technical_role": "无标注样本的伪标签一致性损失",
+        "description": "其中，Z^S_j表示第j个无标注样本的强增强视图连同第一提示点输入学生模型后得到的第二预测掩膜，M^T_j表示该样本通过质量门控的伪标签，q_j表示学生模型输出的质量预测，IoU(·,·)表示两个掩膜的交并比，MSE(·,·)表示均方误差，mean_j(·)表示对有有效伪标签的无标注样本取均值。该公式使学生模型拟合教师模型在弱增强视图上产生的高置信伪标签，并以伪标签与学生预测的实际交并比回归学生的质量预测头；未通过质量门控的样本不计入。其技术效果是把大量无标注图像纳入训练以扩大覆盖范围，同时通过门控与低权重抑制伪标签噪声。"
+      },
+      {
+        "number": 7,
+        "source_location": "adaptation.py 第374-381行",
+        "source_ids": [
+          "E005"
+        ],
+        "expression": "L_total = 1.0·L_sup + R(e)·0.1·L_con；R(e) = min(1, e / E_r)",
+        "latex": "L_{total} = 1.0 L_{sup} + R(e) 0.1 L_{con}, R(e) = min(1, e / E_{r})",
+        "symbols": [
+          {
+            "symbol": "L_total",
+            "meaning": "总训练损失"
+          },
+          {
+            "symbol": "L_sup",
+            "meaning": "有标注样本的监督损失"
+          },
+          {
+            "symbol": "L_con",
+            "meaning": "无标注样本的一致性损失"
+          },
+          {
+            "symbol": "R(e)",
+            "meaning": "预热系数"
+          },
+          {
+            "symbol": "e",
+            "meaning": "当前训练轮数"
+          },
+          {
+            "symbol": "E_r",
+            "meaning": "预热轮数，例如3"
+          },
+          {
+            "symbol": "min(·)",
+            "meaning": "取最小值运算"
+          }
+        ],
+        "technical_role": "总训练目标（含预热系数）",
+        "description": "其中，L_sup表示有标注样本的监督损失，L_con表示无标注样本的一致性损失，R(e)表示随训练轮数e递增、在达到预热轮数E_r后取最大值1的预热系数，min(·)表示取最小值运算。该公式以权重1保留真实监督、以远小于1的权重（例如0.1）并经预热引入伪标签一致性项，其技术效果是防止早期低质量伪标签主导学生模型更新，保证基础模型既有分割能力不被破坏。"
+      },
+      {
+        "number": 8,
+        "source_location": "utils/tools.py 第14-19行",
+        "source_ids": [
+          "E006"
+        ],
+        "expression": "θ_T^(t+1) = 0.999·θ_T^(t) + 0.001·θ_S^(t+1)",
+        "latex": "\\theta_{T}^{(t+1)} = 0.999 \\theta_{T}^{(t)} + 0.001 \\theta_{S}^{(t+1)}",
+        "symbols": [
+          {
+            "symbol": "θ_T^(t)",
+            "meaning": "第t次更新后的教师模型参数"
+          },
+          {
+            "symbol": "θ_S^(t+1)",
+            "meaning": "第t+1次更新后的学生模型参数"
+          },
+          {
+            "symbol": "0.999",
+            "meaning": "预设动量（EMA系数）"
+          },
+          {
+            "symbol": "t",
+            "meaning": "参数更新次序"
+          }
+        ],
+        "technical_role": "教师参数 EMA 更新规则",
+        "description": "其中，θ_T^(t)表示第t次更新后的教师模型参数，θ_S^(t+1)表示第t+1次更新后的学生模型参数，0.999表示预设动量。该公式在每次学生模型低秩适配参数更新后执行，使教师模型参数成为学生模型历史参数的指数移动平均；教师模型不接收梯度、不参与优化器更新。其技术效果是为无标注样本提供时序上更稳定的伪标签目标，降低单步更新波动对伪标签质量的影响。"
+      },
+      {
+        "number": 9,
+        "source_location": "datasets/ISIC.py 第286-295行；PROJECT_ARCHITECTURE_FOR_FIGURES.md 第3.3节",
+        "source_ids": [
+          "E008"
+        ],
+        "expression": "w_l = 0.5 / L；w_u = 0.5 / U",
+        "latex": "w_{l} = 0.5 / L, w_{u} = 0.5 / U",
+        "symbols": [
+          {
+            "symbol": "w_l",
+            "meaning": "每个有标注样本的抽样权重"
+          },
+          {
+            "symbol": "w_u",
+            "meaning": "每个无标注样本的抽样权重"
+          },
+          {
+            "symbol": "L",
+            "meaning": "有标注样本数量"
+          },
+          {
+            "symbol": "U",
+            "meaning": "无标注样本数量"
+          },
+          {
+            "symbol": "0.5",
+            "meaning": "有标注子集的期望抽样概率"
+          }
+        ],
+        "technical_role": "平衡采样权重",
+        "description": "其中，w_l表示每个有标注样本的抽样权重，w_u表示每个无标注样本的抽样权重，L与U分别表示有标注样本与无标注样本的数量，0.5表示任一次抽样落入有标注子集的期望概率。该公式用于构造加权随机采样器：少量有标注样本被赋予较大权重而被重复抽取，使每次抽样落入有标注子集的总概率与落入无标注子集的总概率均约为0.5。其技术效果是防止在少量标注预算下真实监督更新被伪标签更新淹没。"
+      }
+    ],
+    "embodiments": [
+      {
+        "heading": "实施例1：总体方法",
+        "paragraphs": [
+          "本实施例结合图1，对本发明方法在医学图像分割场景下的完整实施方式作详细说明。本实施例中的图像分割基础模型采用SAM2（Segment Anything Model 2），通用视觉编码器采用DINOv3，图文预训练文本编码器采用CLIP，低秩适配采用LoRA；本领域技术人员可知，这些具体模型均可由功能相同的其他模型替代，不脱离本发明的保护范围。",
+          "S1，数据准备：获取目标域的图像集合。以皮肤病变分割为例，获取皮肤镜图像集合及其目标区域掩膜标注。按照固定随机种子将图像集合划分为训练集、验证集与测试集，三者互不重叠；再在训练集内按固定随机种子抽取少量样本作为有标注样本（第一子集），其余作为无标注样本（第二子集）。例如标注预算为目标域训练图像的1%或10%时，有标注样本数量相应为26张或259张（以皮肤病变数据集为例）。有标注样本携带完整真实掩膜；无标注样本在磁盘上虽存有掩膜文件，但在训练中不进入任何损失计算，从而保证半监督设定不被破坏。",
+          "S2，图文对齐投影头训练：从第一子集中的有标注样本构建参考集，每张参考图像配对其真实掩膜。将参考图像输入冻结的通用视觉编码器，提取图像块标记；将真实掩膜映射到同一图像块网格，与目标区域有覆盖的图像块为前景图像块，其余为非前景图像块。将目标类别的文本描述（例如皮肤病变场景下的“a dermoscopic photo of a skin lesion”等多条同义文本模板）输入冻结的图文预训练文本编码器得到文本特征。以公式(1)为对齐目标训练图像投影头与文本投影头，两个投影头均为包含线性层、非线性激活层与归一化层的轻量网络（例如两层多层感知机，输出512维归一化特征），训练中仅更新两个投影头的参数，通用视觉编码器与文本编码器全程冻结。按训练损失最低保存投影头权重。",
+          "S3，提示点生成：对任意待处理图像（包括无标注训练图像、验证图像、测试图像与部署图像），经同一冻结通用视觉编码器提取图像块标记并经图像投影头投影，按公式(2)计算各图像块与文本嵌入的余弦相似度，得到覆盖全图的评分图；取评分最高的图像块，按公式(3)将其中心映射回原图坐标，生成第一提示点。本步骤不读取待处理图像的真实掩膜，因此训练、验证、测试与部署阶段的提示来源完全一致。",
+          "S4，模型构建：加载预训练图像分割基础模型，冻结其全部原始参数（图像编码器、提示编码器与掩膜解码器），仅在图像编码器各注意力块的查询投影与值投影中插入低秩适配参数（秩为4），得到学生模型；将学生模型深拷贝并冻结，作为教师模型的初始参数。教师模型不接收梯度，其参数仅通过指数移动平均从学生模型同步。",
+          "S5，教师伪标签生成：对第二子集中的无标注样本，生成其弱增强视图（例如水平/垂直翻转等保持几何一致性的增强），连同第一提示点输入教师模型，得到候选掩膜。对候选掩膜执行质量门控：教师模型自评质量低于预设质量阈值（例如0.8）、候选掩膜为空、掩膜面积占图像面积比例超过预设比例（例如0.6）、或相对已接受伪标签新增像素数低于预设新增像素数的候选被拒绝；通过门控的候选掩膜作为该无标注样本的伪标签。未通过门控的样本在S7中不产生一致性损失。",
+          "S6，有标注样本监督：对第一子集中的有标注样本，由真实掩膜内部按公式(4)生成第二提示点（对真实掩膜做腐蚀运算，取腐蚀区域内距前景质心最近的像素；腐蚀区域为空时取前景区域内距质心最近的像素），将有标注样本的强增强视图连同第二提示点输入学生模型，得到第一预测掩膜，按公式(5)计算其与完整真实掩膜之间的监督损失。",
+          "S7，无标注样本一致性：对第二子集中产生有效伪标签的无标注样本，生成其强增强视图（在弱增强基础上施加光度类增强，如色调后处理、对比度、亮度、阴影等，不改变几何位置），连同第一提示点输入学生模型，得到第二预测掩膜，按公式(6)计算其与伪标签之间的一致性损失。一致性损失连同远小于监督损失权重的预设权重（例如0.1）及随训练轮数递增的预热系数计入总损失（公式(7)）。",
+          "S8，参数更新：按公式(7)的总损失反向传播，仅更新学生模型的低秩适配参数；更新完成后按公式(8)以预设动量（例如0.999）将学生模型参数指数移动平均至教师模型。",
+          "S9，平衡采样与选模：重复执行S5至S8直至达到设定训练轮数（例如10轮）。训练过程中使用按公式(9)构造权重的加权随机采样器，使每次抽样落入有标注子集与无标注子集的期望概率各约0.5，防止少量真实监督被淹没。每轮训练结束后，在独立验证集上以第一提示点驱动当前学生模型进行分割，计算验证集平均交并比与F1分数，保存验证指标最高的学生模型权重。",
+          "S10，分割输出：训练结束后，将待分割图像连同第一提示点输入验证指标最高的学生模型，输出该图像中目标类别的分割掩膜。最终泛化性能在未参与训练与选模的独立测试集上评估一次。",
+          "本实施例中，弱增强视图与强增强视图仅施加光度差异、不改变几何位置，因此弱增强视图上生成的提示点与伪标签可直接作为强增强视图上学生模型预测的监督目标，这是保证师生一致性的重要实现细节。"
+        ]
+      },
+      {
+        "heading": "实施例2：图文对齐提示点生成模块",
+        "paragraphs": [
+          "本实施例结合图2，对图文对齐提示点生成模块作进一步说明。该模块在功能上等价于本发明所称的AlignCue，分为训练阶段与运行时阶段。",
+          "训练阶段：准备少量有标注参考图像及其真实掩膜（例如目标域训练图像的1%）。对每张参考图像，经冻结通用视觉编码器提取N个图像块标记（例如图像缩放至512×512、图像块大小为16时，N=1024）；将真实掩膜以预设覆盖率阈值（例如0.5）映射到图像块网格，得到前景图像块与非前景图像块标签；分别计算前景块标记均值f+与非前景块标记均值f−；将多条同义文本模板经冻结文本编码器编码后取均值得到文本特征t。按公式(1)训练图像投影头h_img与文本投影头h_txt，间隔m取0.3，采用AdamW优化器、学习率1e-4，训练中仅两个投影头可更新。按训练损失最低保存两个投影头。",
+          "运行时阶段：加载训练好的两个投影头并冻结。对任意输入图像，经同一冻结通用视觉编码器提取图像块标记并经图像投影头投影，与文本嵌入按公式(2)计算余弦相似度，得到覆盖图像的评分图；取评分最高的图像块，按公式(3)将其中心映射回原图坐标，生成第一提示点（正提示点）。",
+          "可选地，还可以生成负提示点：以背景文本描述（例如“background tissue”）经文本编码器编码并经文本投影头投影后的背景文本特征，与各图像块投影特征计算第二评分图，取第二评分最高的图像块中心作为负提示点，与正提示点一并输入分割基础模型，以约束过分割。",
+          "该模块的技术效果在于：通用视觉编码器与文本编码器保持冻结，仅训练参数量很小的两个投影头，即可把类别文本转换为目标内部提示点；提示后端消融显示，仅用文本编码器的视觉分支时平均Dice约10.34，仅用通用视觉编码器时约69.34，而图文联合对齐约71.63（6个数据集、1%标注、冻结基础模型条件下的均值），表明图文联合对齐显著优于单一模态定位。"
+        ]
+      },
+      {
+        "heading": "实施例3：师生半监督自训练模块",
+        "paragraphs": [
+          "本实施例结合图3，对师生半监督自训练模块作进一步说明。该模块在功能上等价于本发明所称的EchoTrain。",
+          "模型构成：学生模型为插入低秩适配参数的图像分割基础模型，低秩适配插入图像编码器各注意力块的查询投影与值投影，秩为4；基座参数全部冻结。教师模型为学生模型的深拷贝并冻结，不接收梯度。",
+          "伪标签生成与门控：对无标注样本，以第一提示点驱动教师模型在弱增强视图上生成候选掩膜。门控条件包括：教师模型自评质量（其内部预测交并比）不低于0.8；掩膜非空；掩膜面积不超过图像面积的60%；相对已接受伪标签的新增像素不低于32且不低于图像面积的0.1%。通过全部条件的候选掩膜成为伪标签；否则该样本本轮不产生一致性损失。代码另具备多轮迭代扩展：每轮选取当前评分最高且未被已接受伪标签覆盖的图像块生成候选掩膜，通过门控后并入已接受伪标签并抑制对应图像块评分；本实施例的默认配置为单轮（max_iters=1）。",
+          "损失构成：有标注样本按公式(4)构造第二提示点、按公式(5)计算监督损失；无标注样本按公式(6)计算一致性损失，其中质量预测回归项以0.1为系数；总损失按公式(7)组合，伪标签项权重0.1并经3轮预热。优化器采用Adam，学习率1e-4，权重衰减1e-4，预热步数250。",
+          "教师更新：每次学生模型低秩适配参数更新后，按公式(8)以动量0.999将学生模型参数指数移动平均至教师模型。教师参数是学生历史参数的平滑平均，因此其伪标签在时间上更稳定。",
+          "平衡采样：按公式(9)构造加权随机采样权重，有标注样本与无标注样本的期望抽样概率各为0.5。以1%标注预算为例，若有标注样本26张、无标注样本约2600张，则有标注样本单张权重约为无标注样本单张权重的100倍，保证真实监督持续稳定学生模型。",
+          "验证与测试：每轮训练结束后在独立验证集上评估学生模型（提示点由图文对齐模块生成，不读取掩膜），按验证平均交并比保存历史最高权重；训练结束后在独立测试集上以该权重评估一次，报告平均交并比与F1分数（Dice）。"
+        ]
+      },
+      {
+        "heading": "实施例4：可选扩展与替代实施例",
+        "paragraphs": [
+          "以下扩展与替代方式均在本发明公开范围内，可由本领域技术人员组合使用：",
+          "（1）提示点数量：除选取评分最高的单个图像块外，还可选取评分最高的前k个图像块（k为大于1的整数，例如3至5），生成k个第一提示点一并输入分割基础模型，以提高对多部位或低对比度目标的定位鲁棒性；",
+          "（2）负提示点：按实施例2所述生成背景负提示点，与正提示点联合约束分割结果，抑制过分割；",
+          "（3）多轮伪标签：伪标签生成采用多轮迭代门控（例如2至3轮），每轮通过门控的候选掩膜并入已接受伪标签，并要求新增候选与已接受区域的重叠比例不低于预设值（例如0.7）、相对新增面积比例不超过预设值（例如0.4）；",
+          "（4）编码器与投影头替代：通用视觉编码器可为基于自监督预训练的视觉Transformer模型（如DINOv2/DINOv3的不同规模版本），文本编码器可为图文对比预训练模型的文本编码器（如不同规模的CLIP）；投影头可为包含线性层、非线性激活层与归一化层的任意轻量网络，隐藏层维度与输出维度可按需调整；",
+          "（5）文本模板：目标类别文本描述可由多条同义模板构成并取均值，以降低单条措辞敏感性；",
+          "（6）超参数范围：低秩适配秩可为2至16；教师动量可为0.99至0.9999；质量门控阈值可为0.5至0.95；伪标签损失权重可为0.05至0.3；预热轮数可为1至5轮；有标注子集期望抽样概率可为0.3至0.7。"
+        ]
+      },
+      {
+        "heading": "实施例5：验证效果",
+        "paragraphs": [
+          "为验证本发明方法的技术效果，在以下特定测试条件下进行了实验：数据集包括皮肤病变数据集ISIC-2018及5个息肉数据集（Kvasir、CVC-ClinicDB、CVC-ColonDB、CVC-300、ETIS-LaribPolypDB）；标注预算为1%（ISIC 26张、息肉域13张）与10%；采用固定随机种子1337；评测指标为逐图像平均Dice（即F1）与IoU；基线包括全监督UNet与nnUNet及9个半监督/SAM系方法（UA-MT、DTC、URPC、CPC-SAM、H-SAM、SAMed、BCP、KnowSAM、MC-Net）。",
+          "组件消融（1%标注、6数据集均值）显示：仅使用图文对齐提示点生成模块（冻结基础模型、不训练）平均Dice为71.50、IoU为63.54；仅使用师生半监督自训练模块（无对齐提示）平均Dice为71.11、IoU为64.13；两者组合的本发明方法平均Dice为82.27、IoU为75.79。该结果表明两个模块互补，单独使用均无法达到可用水平，组合使用是必要的。",
+          "提示后端消融（1%标注、冻结基础模型、6数据集均值）显示：仅文本编码器视觉分支平均Dice为10.34、IoU为6.97；仅通用视觉编码器平均Dice为69.34、IoU为61.66；图文联合对齐平均Dice为71.63、IoU为63.69，表明图文联合对齐优于单一模态定位。",
+          "与全监督对比（息肉5域均值）显示：UNet（100%标注）平均Dice为63.44、IoU为55.11；nnUNet（100%标注）平均Dice为81.03、IoU为74.14；本发明方法在10%标注下平均Dice为82.50、IoU为76.04，与100%标注的全监督nnUNet相当。该结果表明本发明方法在少量标注预算下即可达到全监督专用网络的适配水平。",
+          "需要说明的是，上述数值均在上述特定数据划分、标注预算、随机种子与评测协议下取得，用于说明技术手段与技术效果的对应关系，不构成对本发明保护范围的限制。"
+        ]
+      }
+    ]
+  },
+  "abstract": "本发明公开了一种基于图文对齐提示点生成与师生半监督自训练的图像分割方法。该方法包括：将目标域图像划分为少量有标注样本与无标注样本；利用有标注样本及目标类别文本描述训练图像投影头和文本投影头；对待处理图像计算其图像块标记与文本特征的相似度，取最高分图像块中心生成第一提示点；在预训练图像分割基础模型上构建学生模型及指数移动平均教师模型；教师模型对无标注样本生成经质量门控的伪标签；学生模型在真实掩膜与伪标签约束下仅更新低秩适配参数，并按验证集指标保存学生模型；将待分割图像与第一提示点输入保存的学生模型，输出目标类别的分割掩膜。该方法在测试与部署阶段无需人工提示与真实掩膜，可在少量标注预算下完成适配。",
+  "audit": {
+    "support_findings": [
+      "权利要求1的全部步骤均可在项目文档与源代码中定位（S1：datasets/ISIC.py 第35-62行；S2：train_medical.py；S3：prompt_generator.py 第127-140行、第271-277行；S4：sam_lora.py；S5：prompt_generator.py 第143-269行；S6：adaptation.py 第21-46行、第326-337行；S7：adaptation.py 第264-294行；S8：adaptation.py 第374-392行；S9：ISIC.py 第274-302行；S10：adaptation.py 第445-581行）。",
+      "9项核心公式均来自源代码或方法文档，未引入源之外的运算。",
+      "效果论述限于项目内已记录的消融与对比实验，并标注了测试语境；未使用统计显著性主张（多seed方差数据尚未完成）。"
+    ],
+    "consistency_findings": [
+      "正式文本统一使用功能上位术语（图像分割基础模型、冻结的通用视觉编码器等），SAM2/DINOv3/CLIP/LoRA仅作为实施例中的具体实现出现。",
+      "权利要求、说明书、附图与摘要使用同一术语表；图1节点S1-S10与权利要求1步骤一一对应。",
+      "新命名（DuetSAM/AlignCue/EchoTrain）在实施例中作为方法别称说明，不进入权利要求。"
+    ]
+  },
+  "quality_assessment": {
+    "status": "review-draft",
+    "scores": {
+      "evidence_support": {
+        "score": 4,
+        "evidence": "每项权利要求特征均映射到证据台账与源代码/文档位置，无unsupported特征进入正式文本。"
+      },
+      "claim_architecture": {
+        "score": 4,
+        "evidence": "独立权利要求形成输入-处理-输出闭环，16项从属权利要求覆盖损失公式、门控、采样、提示构造、低秩适配与可选扩展。"
+      },
+      "terminology_consistency": {
+        "score": 4,
+        "evidence": "权利要求、说明书、附图和摘要使用统一术语表，审计未发现术语冲突。"
+      },
+      "enablement_detail": {
+        "score": 3,
+        "evidence": "已说明数据流、公式、参数示例与实施步骤；部分可选扩展缺少完整参数表。"
+      },
+      "technical_effect_reasoning": {
+        "score": 4,
+        "evidence": "每项有益效果均关联到具体技术手段（免提示生成、标注双重复用、门控+低权重+预热、EMA、平衡采样）。"
+      },
+      "formula_coverage": {
+        "score": 4,
+        "evidence": "9项核心公式均收录并定义全部符号与技术作用。"
+      },
+      "figure_alignment": {
+        "score": 4,
+        "evidence": "图1覆盖权利要求1全部步骤S1-S10，图2、图3与实施例2、3一致，摘要附图复用图1。"
+      }
+    }
+  },
+  "inventor_questions": [
+    "[TO CONFIRM: 是否增加装置、电子设备及计算机可读存储介质类别的权利要求]",
+    "[TO CONFIRM: DuetSAM相关论文的投稿/发表状态与公开日期（影响新颖性评估与时限）]",
+    "[TO CONFIRM: 发明人姓名与申请人/权利人信息]",
+    "[TO CONFIRM: 图文对齐投影头训练的参考集是否限定为同一目标域数据（当前实施例限定同域1%标注）]",
+    "[TO CONFIRM: 实施例5中的实验数值是否需要在申请日前固定为书面证据（实验记录归档）]"
+  ]
+}

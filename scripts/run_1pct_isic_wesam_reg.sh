@@ -3,7 +3,7 @@
 # Single-variable change vs 1pct_isic_wesam (anchor=1, contrast=1).
 # Everything else identical: same indices, same epochs, same lr, same prompt mode.
 set -uo pipefail
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON="${PYTHON:-/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python}"
 IDX="$ROOT/output_current/nested_budget_control_20260823/indices/isic/seed1337"
 OUT="$ROOT/output_current/fair_ablation_1pct_fixed_seed1337/group2/1pct_isic_wesam_reg"

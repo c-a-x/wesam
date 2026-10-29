@@ -117,6 +117,7 @@ def train_sam(
         focal_losses = AverageMeter()
         dice_losses = AverageMeter()
         iou_losses = AverageMeter()
+        iou_sup_losses = AverageMeter()
         teacher_losses = AverageMeter()
         anchor_losses = AverageMeter()
         contra_losses = AverageMeter()
@@ -316,6 +317,11 @@ def train_sam(
 
             # GT 监督 loss: only exposed labeled samples use ground-truth masks.
             loss_sup = torch.tensor(0., device=fabric.device)
+            # Plan A: teach SAM2's IoU-prediction head what a good mask is by
+            # regressing it against GT IoU on labeled samples. Only active when
+            # cfg.supervised_iou_weight > 0 (default 0 keeps the old protocol).
+            loss_iou_sup = torch.tensor(0., device=fabric.device)
+            supervised_iou_weight = float(getattr(cfg, "supervised_iou_weight", 0.0) or 0.0)
             labeled_count = 0
             for i, (pred_mask_i, gt_mask_item, has_gt) in enumerate(zip(pred_masks, gt_masks, has_gts)):
                 if not bool(has_gt):
@@ -325,10 +331,15 @@ def train_sam(
                 else:
                     gt_combined = gt_mask_item.squeeze(0).float()
                 loss_sup += focal_loss(pred_mask_i, gt_combined) + dice_loss(pred_mask_i, gt_combined)
+                if supervised_iou_weight > 0:
+                    gt_iou = calc_iou(pred_mask_i, gt_combined.unsqueeze(0))
+                    loss_iou_sup += F.mse_loss(iou_predictions[i], gt_iou, reduction='sum')
                 labeled_count += 1
 
             if labeled_count > 0:
                 loss_sup = loss_sup / labeled_count
+                if supervised_iou_weight > 0:
+                    loss_iou_sup = loss_iou_sup / labeled_count
 
             # Auxiliary consistency branch: IFP is fully detached from the
             # optimiser in v3. We still report its disagreement with the main
@@ -366,7 +377,8 @@ def train_sam(
             loss_total = (unsup_ramp * cfg.teacher_weight * teacher_loss +
                           unsup_ramp * cfg.anchor_weight * loss_anchor +
                           unsup_ramp * cfg.contrast_weight * loss_contra +
-                          cfg.supervised_weight * loss_sup)
+                          cfg.supervised_weight * loss_sup +
+                          supervised_iou_weight * loss_iou_sup)
             # v3 auxiliary branch is diagnostic-only and contributes no
             # gradient to the main no-prompt objective.
             # A batch can contain only unlabeled images whose Teacher masks
@@ -416,8 +428,10 @@ def train_sam(
                          f' | Unlabeled Count [{unlabeled_counts.val:.0f} ({unlabeled_counts.avg:.2f})]'
                          f' | Valid Pseudo [{pseudo_counts.val:.0f} ({pseudo_counts.avg:.2f})]'
                          f' | Gated Pseudo [{gated_counts.val:.0f} ({gated_counts.avg:.2f})]'
-                         f' | Total Loss [{total_losses.val:.4f} ({total_losses.avg:.4f})]')
+                         f' | Total Loss [{total_losses.val:.4f} ({total_losses.avg:.4f})]'
+                         f' | Supervised IoU Loss [{iou_sup_losses.val:.4f} ({iou_sup_losses.avg:.4f})]')
 
+            iou_sup_losses.update(loss_iou_sup.item(), batch_size)
             loss_logger = {"Focal Loss": focal_losses.avg, "Dice Loss": dice_losses.avg,
                 "IoU Loss": iou_losses.avg, "Teacher Loss": teacher_losses.avg,
                 "Anchor Loss": anchor_losses.avg, "Contrast Loss": contra_losses.avg,

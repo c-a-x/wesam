@@ -1,7 +1,12 @@
 % ============================================================================
 % [examples_8 / provenance] Semi-supervised ablation at 10%.
-%   WeSAM ISIC 10% = fair_ablation_10pct_seed1337_rerun/isic_ifp_prompt_reg
-%                    (WeSAM-family strongest configuration, 89.14/82.10).
+%   WeSAM ISIC 10% = fair_ablation_10pct_seed1337_rerun/isic_dropout_01
+%                    (prompt-dropout 0.1, the same mechanism as the ISIC 1%
+%                    row, 89.06/81.91). The prompt-regularized variant
+%                    (isic_ifp_prompt_reg, 89.14/82.10) also beats No prompt
+%                    and is reported separately in the mechanism ablation.
+%   All rows in this table use the fair protocol with seed 1337 and
+%   labeled-prompt-mode=ifp, matching the main comparison table.
 %   No prompt ISIC = fair_ablation_10pct_seed1337/group2/isic_no_prompt.
 %   IFP-only ISIC  = fair_ablation_10pct_seed1337/group1/ifp_only/ISIC/10pct
 %                    (130-reference support; the 10% protocol fixes the nested
@@ -28,7 +33,7 @@
 \midrule
 IFP-only & \multirow{3}{*}{\rotatebox{90}{ISIC}} & 71.72 & 61.27 \\
 No prompt &  & 88.37 & 80.89 \\
-WeSAM &  & \textbf{89.14} & \textbf{82.10} \\
+WeSAM &  & \textbf{89.06} & \textbf{81.91} \\
 \midrule
 IFP-only & \multirow{3}{*}{\rotatebox{90}{Kvasir}} & 76.98 & 68.80 \\
 No prompt &  & 87.18 & 80.95 \\
@@ -52,7 +57,7 @@ WeSAM &  & \textbf{74.35} & \textbf{67.35} \\
 \midrule
 IFP-only & Mean (6 datasets) & 70.81 & 62.84 \\
 No prompt & Mean (6 datasets) & 81.93 & 74.83 \\
-WeSAM & Mean (6 datasets) & \textbf{83.48} & \textbf{76.71} \\
+WeSAM & Mean (6 datasets) & \textbf{83.47} & \textbf{76.68} \\
 \bottomrule
 \end{tabular}
 }

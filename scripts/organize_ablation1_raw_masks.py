@@ -78,10 +78,10 @@ def import_setting(
     image_paths = samples(project_root, dataset)
     if dataset == "ISIC":
         source_dir = source_root / "masks_isic" / ratio / method
-        target_dir = project_root / "ablation" / "1" / method / "ISIC" / ratio / "ISIC" / "pred_masks"
+        target_dir = project_root / "experiments" / "semi_supervised" / method / "ISIC" / ratio / "ISIC" / "pred_masks"
     else:
         source_dir = source_root / "masks_polyp" / ratio / dataset / method
-        target_dir = project_root / "ablation" / "1" / method / "Polyp" / ratio / dataset / "pred_masks"
+        target_dir = project_root / "experiments" / "semi_supervised" / method / "Polyp" / ratio / dataset / "pred_masks"
     if not source_dir.is_dir():
         raise FileNotFoundError("Raw mask directory is missing: {}".format(source_dir))
 

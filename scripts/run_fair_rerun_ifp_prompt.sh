@@ -18,7 +18,7 @@ set -euo pipefail
 #   ifp_prompt      : only the prompt mode changes (isolates the prompt fix)
 #   ifp_prompt_reg  : + anchor_weight=1, contrast_weight=1 (WeSAM regularisation)
 
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON="/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python"
 OUT="$ROOT/output_current/fair_ablation_10pct_seed1337_rerun"
 INDEX_ROOT="$ROOT/output_current/nested_budget_control_20260823/indices"

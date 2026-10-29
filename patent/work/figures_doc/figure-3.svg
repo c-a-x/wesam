@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="1715" viewBox="0 0 500 1715" role="img" aria-label="图3 师生半监督自训练模块结构示意图">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+<path d="M 0 0 L 10 5 L 0 10 z" fill="#000"/>
+</marker>
+</defs>
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="250.0" y="28" text-anchor="middle" font-family="SimSun, Songti SC, serif" font-size="20">图3 师生半监督自训练模块结构示意图</text>
+<line x1="250.0" y1="187" x2="250.0" y2="277" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="250.0" y1="349" x2="250.0" y2="439" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="250.0" y1="511" x2="250.0" y2="601" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="258.0" y="548.0" font-family="SimSun, Songti SC, serif" font-size="16">候选掩膜</text>
+<line x1="250.0" y1="673" x2="250.0" y2="763" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="250.0" y1="835" x2="250.0" y2="925" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="250.0" y1="997" x2="250.0" y2="1087" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="250.0" y1="1159" x2="250.0" y2="1249" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="250.0" y1="1321" x2="250.0" y2="1411" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="250.0" y1="1483" x2="250.0" y2="439" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="258.0" y="953.0" font-family="SimSun, Songti SC, serif" font-size="16">EMA同步，循环至设定轮数</text>
+<line x1="250.0" y1="1483" x2="250.0" y2="1573" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="70" y="115" width="360" height="72" rx="0" fill="#fff" stroke="#000" stroke-width="2"/>
+<text x="250.0" y="151.0" text-anchor="middle" dominant-baseline="middle" font-family="SimSun, Songti SC, serif" font-size="18">训练图像集与第一提示点</text>
+<rect x="70" y="277" width="360" height="72" rx="0" fill="#fff" stroke="#000" stroke-width="2"/>
+<text x="250.0" y="313.0" text-anchor="middle" dominant-baseline="middle" font-family="SimSun, Songti SC, serif" font-size="18">平衡采样（有/无标注各约50%）</text>
+<rect x="70" y="439" width="360" height="72" rx="0" fill="#fff" stroke="#000" stroke-width="2"/>
+<text x="250.0" y="475.0" text-anchor="middle" dominant-baseline="middle" font-family="SimSun, Songti SC, serif" font-size="18">教师模型（弱增强视图，冻结）</text>
+<rect x="70" y="601" width="360" height="72" rx="0" fill="#fff" stroke="#000" stroke-width="2"/>
+<text x="250.0" y="637.0" text-anchor="middle" dominant-baseline="middle" font-family="SimSun, Songti SC, serif" font-size="18">质量门控（质量/面积/新增像素）</text>
+<rect x="70" y="763" width="360" height="72" rx="0" fill="#fff" stroke="#000" stroke-width="2"/>
+<text x="250.0" y="799.0" text-anchor="middle" dominant-baseline="middle" font-family="SimSun, Songti SC, serif" font-size="18">伪标签</text>
+<rect x="70" y="925" width="360" height="72" rx="0" fill="#fff" stroke="#000" stroke-width="2"/>
+<text x="250.0" y="961.0" text-anchor="middle" dominant-baseline="middle" font-family="SimSun, Songti SC, serif" font-size="18">学生模型（强增强视图，可训练）</text>
+<rect x="70" y="1087" width="360" height="72" rx="0" fill="#fff" stroke="#000" stroke-width="2"/>
+<text x="250.0" y="1123.0" text-anchor="middle" dominant-baseline="middle" font-family="SimSun, Songti SC, serif" font-size="18">监督损失+一致性损失（低权重）</text>
+<rect x="70" y="1249" width="360" height="72" rx="0" fill="#fff" stroke="#000" stroke-width="2"/>
+<text x="250.0" y="1285.0" text-anchor="middle" dominant-baseline="middle" font-family="SimSun, Songti SC, serif" font-size="18">低秩适配参数更新</text>
+<rect x="70" y="1411" width="360" height="72" rx="0" fill="#fff" stroke="#000" stroke-width="2"/>
+<text x="250.0" y="1447.0" text-anchor="middle" dominant-baseline="middle" font-family="SimSun, Songti SC, serif" font-size="18">EMA教师参数更新</text>
+<rect x="70" y="1573" width="360" height="72" rx="0" fill="#fff" stroke="#000" stroke-width="2"/>
+<text x="250.0" y="1609.0" text-anchor="middle" dominant-baseline="middle" font-family="SimSun, Songti SC, serif" font-size="18">达到设定轮数后保存学生模型</text>
+</svg>

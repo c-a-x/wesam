@@ -3,7 +3,7 @@
 # Run the GT-mask-loss ablation only after GPU 0 has been idle long enough.
 set -u
 
-repo_dir=/datanas01/nas01/Student-home/2024U/YBC/wesam2
+repo_dir=/datanas01/nas01/Student-home/2024U/YBC/DuetSAM
 python_bin=/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python
 cd "$repo_dir"
 

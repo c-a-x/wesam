@@ -2,7 +2,7 @@
 set -uo pipefail
 
 PGID=3642720
-LOG="/datanas01/nas01/Student-home/2024U/YBC/wesam2/output_current/ablation_1shot_10pct_20260908/polyp_no_semisupervised_export_watchdog.log"
+LOG="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM/output_current/ablation_1shot_10pct_20260908/polyp_no_semisupervised_export_watchdog.log"
 
 while kill -0 "$PGID" 2>/dev/null; do
     stopped="$(ps -o stat= -g "$PGID" 2>/dev/null | awk '$1 ~ /^T/ {count++} END {print count+0}')"

@@ -1,0 +1,30 @@
+{
+  "stage": 5,
+  "claim_feature_map": [
+    {"claim_number": 1, "feature": "S1 按固定种子划分少量有标注/无标注子集，无标注掩膜不参与训练", "evidence_ids": ["F1"], "specification_locations": ["具体实施方式，实施例1，S1"]},
+    {"claim_number": 1, "feature": "S2 同一批有标注样本训练图文投影头（冻结骨干+三项对齐目标）", "evidence_ids": ["F2", "F3", "F4"], "specification_locations": ["具体实施方式，实施例1，S2；实施例2"]},
+    {"claim_number": 1, "feature": "S3 评分图+最高分块中心生成第一提示点", "evidence_ids": ["F5", "F6"], "specification_locations": ["具体实施方式，实施例1，S3；实施例2"]},
+    {"claim_number": 1, "feature": "S4 学生模型=分割基础模型+低秩适配；教师=学生EMA深拷贝", "evidence_ids": ["F8"], "specification_locations": ["具体实施方式，实施例1，S4；实施例3"]},
+    {"claim_number": 1, "feature": "S5 教师弱增强生成候选掩膜+质量门控得伪标签", "evidence_ids": ["F9"], "specification_locations": ["具体实施方式，实施例1，S5；实施例3"]},
+    {"claim_number": 1, "feature": "S6 有标注样本GT内部点+强增强+真实掩膜监督损失", "evidence_ids": ["F7", "F10"], "specification_locations": ["具体实施方式，实施例1，S6；实施例3"]},
+    {"claim_number": 1, "feature": "S7 无标注样本强增强+一致性损失（低权重+预热）", "evidence_ids": ["F10", "F11"], "specification_locations": ["具体实施方式，实施例1，S7；实施例3"]},
+    {"claim_number": 1, "feature": "S8 更新低秩适配参数+EMA教师更新", "evidence_ids": ["F8"], "specification_locations": ["具体实施方式，实施例1，S8；实施例3"]},
+    {"claim_number": 1, "feature": "S9 平衡加权采样+验证选模", "evidence_ids": ["F12", "F13"], "specification_locations": ["具体实施方式，实施例1，S9；实施例3"]},
+    {"claim_number": 1, "feature": "S10 输出目标类别分割掩膜", "evidence_ids": ["F13"], "specification_locations": ["具体实施方式，实施例1，S10"]},
+    {"claim_number": 2, "feature": "对齐目标公式及符号定义", "evidence_ids": ["F4"], "specification_locations": ["具体实施方式，实施例2，公式(1)"]},
+    {"claim_number": 3, "feature": "掩膜到图像块网格的前景/非前景划分", "evidence_ids": ["F4"], "specification_locations": ["具体实施方式，实施例2"]},
+    {"claim_number": 4, "feature": "余弦相似度取最大值及坐标映射规则", "evidence_ids": ["F5", "F6"], "specification_locations": ["具体实施方式，实施例2，公式(2)(3)"]},
+    {"claim_number": 5, "feature": "GT掩膜腐蚀+近中心点构造第二提示点", "evidence_ids": ["F7"], "specification_locations": ["具体实施方式，实施例3"]},
+    {"claim_number": 6, "feature": "质量门控四类拒绝条件", "evidence_ids": ["F9"], "specification_locations": ["具体实施方式，实施例3"]},
+    {"claim_number": 7, "feature": "未过门控样本不计一致性损失", "evidence_ids": ["F9"], "specification_locations": ["具体实施方式，实施例3"]},
+    {"claim_number": 8, "feature": "一致性损失=focal+dice+0.1×IoU均方误差", "evidence_ids": ["F10"], "specification_locations": ["具体实施方式，实施例3，公式(5)"]},
+    {"claim_number": 9, "feature": "预热系数随轮数递增", "evidence_ids": ["F11"], "specification_locations": ["具体实施方式，实施例3，公式(6)"]},
+    {"claim_number": 10, "feature": "低秩适配插入位置与秩", "evidence_ids": ["F8"], "specification_locations": ["具体实施方式，实施例3"]},
+    {"claim_number": 11, "feature": "编码器与投影头结构替代", "evidence_ids": ["F3", "F4"], "specification_locations": ["具体实施方式，实施例2"]},
+    {"claim_number": 12, "feature": "多条同义文本模板取均值", "evidence_ids": ["F3"], "specification_locations": ["具体实施方式，实施例2"]},
+    {"claim_number": 13, "feature": "背景负提示点可选分支", "evidence_ids": ["F15"], "specification_locations": ["具体实施方式，实施例4"]},
+    {"claim_number": 14, "feature": "多轮迭代伪标签并集扩展", "evidence_ids": ["F9"], "specification_locations": ["具体实施方式，实施例4"]},
+    {"claim_number": 15, "feature": "前k个图像块多点提示扩展", "evidence_ids": ["F6"], "specification_locations": ["具体实施方式，实施例4"]},
+    {"claim_number": 16, "feature": "部署时提示点生成不读取真实掩膜", "evidence_ids": ["F14"], "specification_locations": ["具体实施方式，实施例3，验证与测试"]}
+  ]
+}

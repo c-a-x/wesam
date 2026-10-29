@@ -1,0 +1,73 @@
+dataset,sample_id,tile,dice,source
+ISIC,ISIC_0021616,Image,,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/ISIC2018/test/images/ISIC_0021616.jpg
+ISIC,ISIC_0021616,UA-MT,0.878629,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/UA-MT/ISIC/1pct/ISIC/pred_masks/ISIC_0021616.png
+ISIC,ISIC_0021616,DTC,0.857420,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/DTC/ISIC/1pct/ISIC/pred_masks/ISIC_0021616.png
+ISIC,ISIC_0021616,URPC,0.862318,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/URPC/ISIC/1pct/ISIC/pred_masks/ISIC_0021616.png
+ISIC,ISIC_0021616,CPC-SAM,0.932180,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/CPC_SAM/ISIC/1pct/ISIC/pred_masks/ISIC_0021616_pred.png
+ISIC,ISIC_0021616,H-SAM,0.976172,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/H_SAM/ISIC/1pct/ISIC/pred_masks/ISIC_0021616_pred.png
+ISIC,ISIC_0021616,SAMed,0.970636,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/SAMed/ISIC/1pct/ISIC/pred_masks/ISIC_0021616_pred.png
+ISIC,ISIC_0021616,BCP,0.971902,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/BCP/ISIC/1pct/ISIC/pred_masks/ISIC_0021616.png
+ISIC,ISIC_0021616,KnowSAM,0.950397,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/KnowSAM/ISIC/1pct/ISIC/pred_masks/ISIC_0021616.png
+ISIC,ISIC_0021616,MC-Net,0.963778,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/MC-Net/ISIC/1pct/ISIC/pred_masks/ISIC_0021616.png
+ISIC,ISIC_0021616,WeSAM,0.985580,/datanas01/nas01/Student-home/2024U/YBC/wesam2/output_current/isic_dropout_sweep/full_01/ISIC/pred_masks/ISIC_0021616.png
+ISIC,ISIC_0021616,Ground truth,1.000000,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/ISIC2018/test/masks/ISIC_0021616_segmentation.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,Image,,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/kvasir-seg/organized/Kvasir/test/images/cju40m0rjkpw80871z6n6yg1u.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,UA-MT,0.518726,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/UA-MT/Polyp/1pct/Kvasir/pred_masks/cju40m0rjkpw80871z6n6yg1u.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,DTC,0.397956,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/DTC/Polyp/1pct/Kvasir/pred_masks/cju40m0rjkpw80871z6n6yg1u.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,URPC,0.429387,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/URPC/Polyp/1pct/Kvasir/pred_masks/cju40m0rjkpw80871z6n6yg1u.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,CPC-SAM,0.813188,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/CPC_SAM/Polyp/1pct/Kvasir/pred_masks/cju40m0rjkpw80871z6n6yg1u_pred.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,H-SAM,0.865718,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/H_SAM/Polyp/1pct/Kvasir/pred_masks/cju40m0rjkpw80871z6n6yg1u_pred.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,SAMed,0.865511,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/SAMed/Polyp/1pct/Kvasir/pred_masks/cju40m0rjkpw80871z6n6yg1u_pred.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,BCP,0.829660,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/BCP/Polyp/1pct/Kvasir/pred_masks/cju40m0rjkpw80871z6n6yg1u.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,KnowSAM,0.707653,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/KnowSAM/Polyp/1pct/Kvasir/pred_masks/cju40m0rjkpw80871z6n6yg1u.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,MC-Net,0.470117,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/MC-Net/Polyp/1pct/Kvasir/pred_masks/cju40m0rjkpw80871z6n6yg1u.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,WeSAM,0.963610,/datanas01/nas01/Student-home/2024U/YBC/wesam2/output_current/fair_ablation_1pct_fixed_seed1337/group2/1pct_polyp_wesam_dropout01/Kvasir/pred_masks/cju40m0rjkpw80871z6n6yg1u.png
+Kvasir,cju40m0rjkpw80871z6n6yg1u,Ground truth,1.000000,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/kvasir-seg/organized/Kvasir/test/masks/cju40m0rjkpw80871z6n6yg1u.png
+CVC-ClinicDB,492,Image,,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/kvasir-seg/organized/CVC-ClinicDB/test/images/492.png
+CVC-ClinicDB,492,UA-MT,0.957692,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/UA-MT/Polyp/1pct/CVC-ClinicDB/pred_masks/492.png
+CVC-ClinicDB,492,DTC,0.035842,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/DTC/Polyp/1pct/CVC-ClinicDB/pred_masks/492.png
+CVC-ClinicDB,492,URPC,0.910289,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/URPC/Polyp/1pct/CVC-ClinicDB/pred_masks/492.png
+CVC-ClinicDB,492,CPC-SAM,0.944868,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/CPC_SAM/Polyp/1pct/CVC-ClinicDB/pred_masks/492_pred.png
+CVC-ClinicDB,492,H-SAM,0.965559,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/H_SAM/Polyp/1pct/CVC-ClinicDB/pred_masks/492_pred.png
+CVC-ClinicDB,492,SAMed,0.964811,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/SAMed/Polyp/1pct/CVC-ClinicDB/pred_masks/492_pred.png
+CVC-ClinicDB,492,BCP,0.967686,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/BCP/Polyp/1pct/CVC-ClinicDB/pred_masks/492.png
+CVC-ClinicDB,492,KnowSAM,0.973807,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/KnowSAM/Polyp/1pct/CVC-ClinicDB/pred_masks/492.png
+CVC-ClinicDB,492,MC-Net,0.623225,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/MC-Net/Polyp/1pct/CVC-ClinicDB/pred_masks/492.png
+CVC-ClinicDB,492,WeSAM,0.982835,/datanas01/nas01/Student-home/2024U/YBC/wesam2/output_current/fair_ablation_1pct_fixed_seed1337/group2/1pct_polyp_wesam_dropout01/CVC-ClinicDB/pred_masks/492.png
+CVC-ClinicDB,492,Ground truth,1.000000,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/kvasir-seg/organized/CVC-ClinicDB/test/masks/492.png
+CVC-ColonDB,339,Image,,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/kvasir-seg/organized/CVC-ColonDB/test/images/339.png
+CVC-ColonDB,339,UA-MT,0.630899,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/UA-MT/Polyp/1pct/CVC-ColonDB/pred_masks/339.png
+CVC-ColonDB,339,DTC,0.607592,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/DTC/Polyp/1pct/CVC-ColonDB/pred_masks/339.png
+CVC-ColonDB,339,URPC,0.401844,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/URPC/Polyp/1pct/CVC-ColonDB/pred_masks/339.png
+CVC-ColonDB,339,CPC-SAM,0.810322,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/CPC_SAM/Polyp/1pct/CVC-ColonDB/pred_masks/339_pred.png
+CVC-ColonDB,339,H-SAM,0.959104,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/H_SAM/Polyp/1pct/CVC-ColonDB/pred_masks/339_pred.png
+CVC-ColonDB,339,SAMed,0.877994,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/SAMed/Polyp/1pct/CVC-ColonDB/pred_masks/339_pred.png
+CVC-ColonDB,339,BCP,0.560915,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/BCP/Polyp/1pct/CVC-ColonDB/pred_masks/339.png
+CVC-ColonDB,339,KnowSAM,0.674653,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/KnowSAM/Polyp/1pct/CVC-ColonDB/pred_masks/339.png
+CVC-ColonDB,339,MC-Net,0.000000,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/MC-Net/Polyp/1pct/CVC-ColonDB/pred_masks/339.png
+CVC-ColonDB,339,WeSAM,0.980326,/datanas01/nas01/Student-home/2024U/YBC/wesam2/output_current/fair_ablation_1pct_fixed_seed1337/group2/1pct_polyp_wesam_dropout01/CVC-ColonDB/pred_masks/339.png
+CVC-ColonDB,339,Ground truth,1.000000,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/kvasir-seg/organized/CVC-ColonDB/test/masks/339.png
+CVC-300,155,Image,,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/kvasir-seg/organized/CVC-300/test/images/155.png
+CVC-300,155,UA-MT,0.440045,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/UA-MT/Polyp/1pct/CVC-300/pred_masks/155.png
+CVC-300,155,DTC,0.139970,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/DTC/Polyp/1pct/CVC-300/pred_masks/155.png
+CVC-300,155,URPC,0.372070,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/URPC/Polyp/1pct/CVC-300/pred_masks/155.png
+CVC-300,155,CPC-SAM,0.588363,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/CPC_SAM/Polyp/1pct/CVC-300/pred_masks/155_pred.png
+CVC-300,155,H-SAM,0.662957,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/H_SAM/Polyp/1pct/CVC-300/pred_masks/155_pred.png
+CVC-300,155,SAMed,0.874179,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/SAMed/Polyp/1pct/CVC-300/pred_masks/155_pred.png
+CVC-300,155,BCP,0.535736,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/BCP/Polyp/1pct/CVC-300/pred_masks/155.png
+CVC-300,155,KnowSAM,0.601953,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/KnowSAM/Polyp/1pct/CVC-300/pred_masks/155.png
+CVC-300,155,MC-Net,0.005346,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/MC-Net/Polyp/1pct/CVC-300/pred_masks/155.png
+CVC-300,155,WeSAM,0.912255,/datanas01/nas01/Student-home/2024U/YBC/wesam2/output_current/fair_ablation_1pct_fixed_seed1337/group2/1pct_polyp_wesam_dropout01/CVC-300/pred_masks/155.png
+CVC-300,155,Ground truth,1.000000,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/kvasir-seg/organized/CVC-300/test/masks/155.png
+ETIS-LaribPolypDB,63,Image,,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/kvasir-seg/organized/ETIS-LaribPolypDB/test/images/63.png
+ETIS-LaribPolypDB,63,UA-MT,0.648122,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/UA-MT/Polyp/1pct/ETIS-LaribPolypDB/pred_masks/63.png
+ETIS-LaribPolypDB,63,DTC,0.042251,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/DTC/Polyp/1pct/ETIS-LaribPolypDB/pred_masks/63.png
+ETIS-LaribPolypDB,63,URPC,0.886727,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/1/URPC/Polyp/1pct/ETIS-LaribPolypDB/pred_masks/63.png
+ETIS-LaribPolypDB,63,CPC-SAM,0.913629,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/CPC_SAM/Polyp/1pct/ETIS-LaribPolypDB/pred_masks/63_pred.png
+ETIS-LaribPolypDB,63,H-SAM,0.935028,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/H_SAM/Polyp/1pct/ETIS-LaribPolypDB/pred_masks/63_pred.png
+ETIS-LaribPolypDB,63,SAMed,0.960508,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/2/SAMed/Polyp/1pct/ETIS-LaribPolypDB/pred_masks/63_pred.png
+ETIS-LaribPolypDB,63,BCP,0.920589,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/BCP/Polyp/1pct/ETIS-LaribPolypDB/pred_masks/63.png
+ETIS-LaribPolypDB,63,KnowSAM,0.778206,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/KnowSAM/Polyp/1pct/ETIS-LaribPolypDB/pred_masks/63.png
+ETIS-LaribPolypDB,63,MC-Net,0.878225,/datanas01/nas01/Student-home/2024U/YBC/wesam2/ablation/3/MC-Net/Polyp/1pct/ETIS-LaribPolypDB/pred_masks/63.png
+ETIS-LaribPolypDB,63,WeSAM,0.988740,/datanas01/nas01/Student-home/2024U/YBC/wesam2/output_current/fair_ablation_1pct_fixed_seed1337/group2/1pct_polyp_wesam_dropout01/ETIS-LaribPolypDB/pred_masks/63.png
+ETIS-LaribPolypDB,63,Ground truth,1.000000,/datanas01/nas01/Student-home/2024U/YBC/wesam2/Data/kvasir-seg/organized/ETIS-LaribPolypDB/test/masks/63.png

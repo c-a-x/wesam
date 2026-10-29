@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 RUN_ROOT="$ROOT/output_current/ablation_1shot_10pct_20260908"
 LOG="$RUN_ROOT/queue_watchdog.log"
 GPU0_PGID=3434824

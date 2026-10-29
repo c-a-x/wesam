@@ -186,10 +186,16 @@ def configure(args, spec: dict, train: Path, validation: Path, test: Path, head:
     cfg.out_dir = str(args.output_dir)
     label_tag = f"{args.labeled_count}gt" if args.labeled_count is not None else f"{args.labeled_ratio:g}gt"
     cfg.name = f"{args.dataset}_{label_tag}_seed{args.seed}"
-    cfg.batch_size, cfg.val_batchsize, cfg.num_workers, cfg.num_epochs = args.batch_size, args.val_batch_size, 0, args.epochs
+    cfg.batch_size, cfg.val_batchsize, cfg.num_workers, cfg.num_epochs = args.batch_size, args.val_batch_size, int(os.environ.get("WESAM_NUM_WORKERS", "0")), args.epochs
     cfg.load_type = "soft"
     cfg.prompt = "none" if args.prompt_backend in {"no-prompt", "hybrid"} else "point"
     cfg.resume = False
+    if args.sam_backbone == "sam1":
+        cfg.model.type = "sam1_vit_b"
+        cfg.model.ckpt = str(args.sam1_checkpoint)
+        cfg.model.image_size = int(args.sam1_image_size)
+        cfg.model.lora_rank = int(args.sam1_lora_rank)
+        cfg.name = f"{cfg.name}_sam1"
     fully_supervised = args.labeled_ratio == 1.0
     cfg.semi.enabled, cfg.semi.labeled_ratio, cfg.semi.seed = True, args.labeled_ratio, args.seed
     cfg.semi.labeled_count = args.labeled_count
@@ -199,6 +205,7 @@ def configure(args, spec: dict, train: Path, validation: Path, test: Path, head:
     cfg.anchor_weight, cfg.contrast_weight, cfg.supervised_weight = (
         args.anchor_weight, args.contrast_weight, args.supervised_weight
     )
+    cfg.supervised_iou_weight = args.supervised_iou_weight
     cfg.unsupervised_rampup_epochs = args.unsupervised_rampup_epochs
     cfg.opt.learning_rate = args.learning_rate
     cfg.opt.warmup_steps = args.warmup_steps
@@ -206,7 +213,9 @@ def configure(args, spec: dict, train: Path, validation: Path, test: Path, head:
     prompt_backend = "ifp" if args.prompt_backend == "hybrid" else args.prompt_backend
     prompt.backend, prompt.ifp_root, prompt.alignment_checkpoint = prompt_backend, str(IFP_ROOT), str(head)
     prompt.dino_variant, prompt.clip_variant, prompt.text_prompts = "dino3h", "clipl", spec["prompts"]
-    prompt.max_positive_points, prompt.min_positive_points, prompt.include_box = 1, 1, False
+    prompt.max_positive_points = args.max_positive_points
+    prompt.min_positive_points = args.min_positive_points
+    prompt.include_box = False
     prompt.labeled_prompt_mode = args.labeled_prompt_mode
     prompt.labeled_gt_prompt_probability = args.labeled_gt_prompt_probability
     prompt.fallback_confidence_threshold = args.fallback_confidence_threshold
@@ -245,6 +254,17 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--gpu", type=int, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--sam-backbone", choices=("sam2", "sam1"), default="sam2",
+        help="Segmentation backbone. 'sam1' uses ViT-B and the SAM1 LoRA path.",
+    )
+    parser.add_argument(
+        "--sam1-checkpoint", type=Path,
+        default=PROJECT_ROOT.parent / "CPAC-SAM" / "checkpoints" / "sam_vit_b_01ec64.pth",
+        help="SAM1 ViT-B checkpoint used when --sam-backbone sam1.",
+    )
+    parser.add_argument("--sam1-image-size", type=int, default=224)
+    parser.add_argument("--sam1-lora-rank", type=int, default=4)
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument(
         "--alignment-epochs", type=int, default=1,
@@ -293,6 +313,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--anchor-weight", type=float, default=0.0)
     parser.add_argument("--contrast-weight", type=float, default=0.0)
+    parser.add_argument("--supervised-iou-weight", type=float, default=0.0,
+                        help="Plan A: weight of GT-IoU regression on labeled samples.")
     parser.add_argument(
         "--supervised-weight", type=float, default=1.0,
         help="Weight for GT mask focal+dice loss on labeled samples.",
@@ -303,6 +325,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--fallback-confidence-threshold", type=float, default=None)
     parser.add_argument("--train-point-jitter-pixels", type=float, default=0.0)
     parser.add_argument("--train-prompt-dropout", type=float, default=0.0)
+    parser.add_argument("--max-positive-points", type=int, default=1,
+                        help="Number of IFP-ranked positive points per prompt.")
+    parser.add_argument("--min-positive-points", type=int, default=1,
+                        help="Minimum positive points per prompt.")
     parser.add_argument(
         "--min-student-teacher-iou", type=float, default=0.0,
         help=(

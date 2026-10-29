@@ -1,0 +1,44 @@
+% Ablation: prompt-generation backend at 10% labels (frozen SAM2, no training).
+% Requires: \usepackage{booktabs}, \usepackage{graphicx}, \usepackage{multirow}
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Ablation on the prompt-generation backend under the 10\% labeled setting. All backends are evaluated with a frozen SAM2 without any training; the nested support set is fixed at 130 images for every backend. CLIP-only and DINO-only rely on a single modality for prompt localization, whereas AlignCue, our image--text alignment backend, matches test images against the support set to generate point prompts. Dice denotes mean F1; all values are final test metrics in percent. The best result for each dataset is highlighted in bold.}
+\label{tab:ablation-group1-10pct}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrr}
+\toprule
+\multirow{2}{*}{Methods} & \multirow{2}{*}{Dataset} & \multicolumn{2}{c}{10\% labeled} \\
+ &  & Dice(\%) & IoU(\%) \\
+\midrule
+CLIP-only & \multirow{3}{*}{\rotatebox{90}{ISIC}} & 21.29 & 15.67 \\
+DINO-only &  & 66.03 & 56.07 \\
+AlignCue-only &  & \textbf{71.72} & \textbf{61.27} \\
+\midrule
+CLIP-only & \multirow{3}{*}{\rotatebox{90}{Kvasir}} & 13.19 & 9.05 \\
+DINO-only &  & 76.00 & 68.34 \\
+AlignCue-only &  & \textbf{76.98} & \textbf{68.80} \\
+\midrule
+CLIP-only & \multirow{3}{*}{\rotatebox{90}{CVC-ClinicDB}} & 5.88 & 3.94 \\
+DINO-only &  & 66.38 & 59.10 \\
+AlignCue-only &  & \textbf{67.38} & \textbf{59.42} \\
+\midrule
+CLIP-only & \multirow{3}{*}{\rotatebox{90}{CVC-ColonDB}} & 11.55 & 7.64 \\
+DINO-only &  & 68.69 & 61.46 \\
+AlignCue-only &  & \textbf{71.37} & \textbf{63.83} \\
+\midrule
+CLIP-only & \multirow{3}{*}{\rotatebox{90}{CVC-300}} & 5.44 & 2.87 \\
+DINO-only &  & \textbf{81.33} & \textbf{74.04} \\
+AlignCue-only &  & 79.82 & 72.44 \\
+\midrule
+CLIP-only & \multirow{3}{*}{\rotatebox{90}{ETIS-LaribPolypDB}} & 6.15 & 3.84 \\
+DINO-only &  & 57.31 & 51.15 \\
+AlignCue-only &  & \textbf{57.59} & \textbf{51.26} \\
+\midrule
+CLIP-only & Mean (6 datasets) & 10.58 & 7.17 \\
+DINO-only & Mean (6 datasets) & 69.29 & 61.69 \\
+AlignCue-only & Mean (6 datasets) & \textbf{70.81} & \textbf{62.84} \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}

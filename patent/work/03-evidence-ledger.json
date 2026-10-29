@@ -1,0 +1,26 @@
+{
+  "stage": 3,
+  "evidence_ledger": [
+    {"id": "F1", "feature": "将目标域图像集按固定随机种子划分为少量有标注样本与其余无标注样本；有标注样本的掩膜仅用于训练与监督，无标注样本的掩膜不进入损失", "source_ids": ["P011", "C006"], "source_location": "datasets/ISIC.py 第35-62行；PROJECT_ARCHITECTURE 第3.1-3.2节", "technical_role": "建立半监督数据协议", "effect": "保证无标注样本的标注不被泄露，真实监督样本少而稳定", "support_status": "explicit", "destination": "claim1"},
+    {"id": "F2", "feature": "同一批少量有标注参考图像既用于训练图文对齐投影头，又用于学生模型的真实分割监督", "source_ids": ["P011", "C002", "C004"], "source_location": "PROJECT_ARCHITECTURE 第3.1、11节；train_medical.py", "technical_role": "少量标注的双重复用", "effect": "1%-10% 标注预算下同时获得可靠提示点与真实监督锚点", "support_status": "explicit", "destination": "claim1"},
+    {"id": "F3", "feature": "用冻结的通用视觉编码器提取参考图像与待处理图像的图像块标记；用冻结的图文预训练文本编码器将目标类别文本描述编码为文本特征", "source_ids": ["C001", "C002", "P004"], "source_location": "common.py 第64-141行", "technical_role": "多模态特征提取（骨干冻结）", "effect": "不引入大规模可训练参数即可获得语义对齐的块级与文本级特征", "support_status": "explicit", "destination": "claim1"},
+    {"id": "F4", "feature": "以参考图像的块级前景/非前景标记与文本特征为监督，训练轻量图像投影头与文本投影头（两层线性映射加非线性与归一化），优化目标包含前景-文本拉近、非前景-文本推远、前景-非前景分离三项", "source_ids": ["E001", "C001", "C002", "P003"], "source_location": "train_medical.py 第125-129行；common.py 第30-42行", "technical_role": "将通用视觉块特征映射到与文本特征可比的语义空间", "effect": "目标区域块特征与类别文本相似度显著高于背景，使文本能定位目标", "support_status": "explicit", "destination": "claim1, claim2"},
+    {"id": "F5", "feature": "对每张待处理图像，计算其图像块标记经图像投影头后的特征与文本特征经文本投影头后特征的余弦相似度，形成覆盖图像的评分图", "source_ids": ["E002", "C003", "P004"], "source_location": "prompt_generator.py 第127-140行", "technical_role": "文本引导的目标定位", "effect": "把类别语义转成逐块目标响应，无需人工交互即可定位", "support_status": "explicit", "destination": "claim1, claim3"},
+    {"id": "F6", "feature": "选取评分最高的图像块，将其中心映射回原图坐标，作为馈入分割基础模型的单正提示点", "source_ids": ["E003", "C003", "P004"], "source_location": "prompt_generator.py 第271-291行", "technical_role": "提示点生成", "effect": "测试与部署阶段不依赖真实掩膜即可获得目标内部提示", "support_status": "explicit", "destination": "claim1"},
+    {"id": "F7", "feature": "有标注样本训练时，从真实掩膜内部（经腐蚀后区域中距前景中心最近处）构造提示点，替换对齐提示点", "source_ids": ["E009", "C004"], "source_location": "adaptation.py 第21-46行", "technical_role": "提升有标注分支提示质量", "effect": "真实监督阶段提示点稳定位于目标内部", "support_status": "explicit", "destination": "claim5"},
+    {"id": "F8", "feature": "学生模型为分割基础模型加低秩适配（冻结基座，在图像编码器注意力查询/值投影插入低秩增量）；教师模型为学生模型的指数移动平均深拷贝，冻结且不接收梯度", "source_ids": ["P010", "C005", "C007", "E006"], "source_location": "sam_lora.py 第16-61行；tools.py 第14-19行", "technical_role": "参数高效适配与稳定教师", "effect": "少量适配参数完成域适配；教师伪标签时序稳定", "support_status": "explicit", "destination": "claim1, claim6"},
+    {"id": "F9", "feature": "教师模型在弱增强视图上依据提示点生成候选掩膜，经质量门控（教师自评质量低于阈值、空掩膜、面积超过图像设定比例的掩膜、新增像素不足的候选被拒绝）后作为伪标签", "source_ids": ["C003", "P005"], "source_location": "prompt_generator.py 第143-269行；PROJECT_ARCHITECTURE 第9.2节", "technical_role": "伪标签质量控制", "effect": "只让高置信伪标签参与训练，抑制噪声累积", "support_status": "explicit", "destination": "claim1, claim4"},
+    {"id": "F10", "feature": "学生模型在强增强视图上预测，有标注样本与完整真实掩膜计算监督损失，无标注样本与通过门控的伪标签计算一致性损失", "source_ids": ["E004", "E007", "C004"], "source_location": "adaptation.py 第264-337行", "technical_role": "双分支训练目标", "effect": "真实监督提供稳定锚点，伪标签扩大无标注数据覆盖", "support_status": "explicit", "destination": "claim1"},
+    {"id": "F11", "feature": "伪标签损失以远小于真实监督的权重进入总目标，并在训练早期若干轮内按比例预热", "source_ids": ["E005", "C008"], "source_location": "adaptation.py 第374-381行；base_config.py", "technical_role": "防止伪标签主导更新", "effect": "少量可靠伪标签不破坏基础模型的既有分割能力", "support_status": "explicit", "destination": "claim1, claim7"},
+    {"id": "F12", "feature": "训练采样按有标注/无标注各约一半的期望概率进行平衡加权随机采样", "source_ids": ["E008", "C006"], "source_location": "ISIC.py 第274-302行", "technical_role": "防止少量真实监督被淹没", "effect": "1% 标注预算下真实监督仍持续稳定学生模型", "support_status": "explicit", "destination": "claim1, claim8"},
+    {"id": "F13", "feature": "每轮训练后用验证集指标选择历史最优学生模型权重；训练结束后在独立测试集上评估一次，输出目标分割掩膜", "source_ids": ["C004", "P002"], "source_location": "adaptation.py 第445-581行", "technical_role": "模型选择与最终输出", "effect": "以验证驱动的选模和独立测试给出可信的目标掩膜输出", "support_status": "explicit", "destination": "claim1"},
+    {"id": "F14", "feature": "验证与测试阶段同样由对齐提示点驱动，不读取真实掩膜生成提示", "source_ids": ["P002", "C004"], "source_location": "PROJECT_ARCHITECTURE 第5.2节", "technical_role": "保持部署条件一致", "effect": "评估与部署口径一致，避免掩膜信息泄露", "support_status": "explicit", "destination": "claim9"},
+    {"id": "F15", "feature": "可选背景分支：以背景文本描述训练第二组投影头，生成负提示点以约束过分割", "source_ids": ["C003"], "source_location": "prompt_generator.py 第67-93行、第106-114行", "technical_role": "可选的负提示约束", "effect": "抑制分割基础模型的过分割倾向", "support_status": "explicit", "destination": "claim10"},
+    {"id": "F16", "feature": "效果证据：1% 标注预算下两模块单独使用与组合使用的逐数据集消融显示组合显著优于任一单模块；图文联合对齐优于单一模态定位", "source_ids": ["P008", "P009"], "source_location": "组会汇报第223-243行；paper_ready/tables/ablation_group2_*.tex", "technical_role": "有益效果佐证", "effect": "两模块协同是达到可用分割性能的必要条件", "support_status": "explicit", "destination": "specification-beneficial-effects"}
+  ],
+  "removed_or_unclaimed": [
+    {"feature": "锚网络正则与对比损失（前身 WeSAM 的组件）", "reason": "当前训练配置权重为0，不作为本专利必要特征；仅在背景中说明", "support_status": "explicit"},
+    {"feature": "多轮伪标签并集扩展", "reason": "代码具备但当前配置未启用，作为可选实施例描述", "support_status": "explicit"},
+    {"feature": "具体数据集名称与指标数值", "reason": "按实施例呈现，不进入权利要求", "support_status": "explicit"}
+  ]
+}

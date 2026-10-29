@@ -1,5 +1,6 @@
 import os
 import math
+from pathlib import Path
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -10,6 +11,27 @@ from configs.config import cfg
 
 class Model(nn.Module):
     mask_threshold: float = 0.0
+
+    def __new__(cls, cfg):
+        # Evaluation scripts do not expose SAM-backbone flags.  Allow a
+        # process-level override so the same scripts can load SAM1 runs.
+        if os.environ.get("WESAM_SAM_BACKBONE", "").lower() == "sam1":
+            cfg.model.type = "sam1_vit_b"
+            cfg.model.ckpt = os.environ.get(
+                "WESAM_SAM1_CKPT",
+                str(Path(__file__).resolve().parent.parent / "CPAC-SAM"
+                    / "checkpoints" / "sam_vit_b_01ec64.pth"),
+            )
+            cfg.model.image_size = int(os.environ.get("WESAM_SAM1_IMAGE_SIZE", "224"))
+            cfg.model.lora_rank = int(os.environ.get("WESAM_SAM1_LORA_RANK", "4"))
+
+        # Dispatch to the SAM1 ViT-B implementation while keeping every
+        # existing ``Model(cfg)`` call site unchanged.
+        backbone = str(getattr(cfg.model, "type", "")).lower()
+        if backbone.startswith("sam1"):
+            from sam1_model import SAM1Model
+            return SAM1Model(cfg)
+        return super().__new__(cls)
 
     def __init__(self, cfg):
         super().__init__()

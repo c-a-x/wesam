@@ -4,7 +4,7 @@ set -euo pipefail
 # Some shared-machine process managers can suspend a long-running worker with
 # SIGSTOP. Keep the two requested experiment workers runnable without
 # touching unrelated processes.
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 LOG="$ROOT/output_current/watchdog.log"
 ISIC_10_METRICS="$ROOT/output_current/isic/10pct/ISIC/metrics.csv"
 ISIC_1_OUT="$ROOT/output_current/isic/1pct"

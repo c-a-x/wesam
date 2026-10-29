@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON="${PYTHON:-/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python}"
 OUT_DIR="$ROOT/output_current/fair_ablation_10pct_seed1337_rerun/isic_dropout_01"
 LOG_FILE="$ROOT/output_current/fair_ablation_10pct_seed1337_rerun/logs/isic_dropout_01.log"

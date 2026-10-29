@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PROJECT_ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+PROJECT_ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON_BIN="/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python"
 OUTPUT_ROOT="$PROJECT_ROOT/output_current"
 

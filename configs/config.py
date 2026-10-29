@@ -33,6 +33,8 @@ config = {
     "anchor_weight": 0.0,
     "contrast_weight": 0.0,
     "supervised_weight": 1.0,
+    # Plan A: weight of the GT-IoU regression on labeled samples; 0 disables.
+    "supervised_iou_weight": 0.0,
     "unsupervised_rampup_epochs": 3,
     "model": {
         "multimask_output": False,

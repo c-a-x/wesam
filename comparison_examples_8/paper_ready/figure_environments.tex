@@ -1,0 +1,29 @@
+% ============================================================================
+% Paper-ready figure environments for the three figures in paper_ready/figures/.
+% Adjust \label / placement ([t]) to taste once included in the main document.
+% Requires: \usepackage{graphicx}
+% ============================================================================
+
+% ---- Figure 1: qualitative comparison, masks overlaid on original images ----
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/combined_6datasets_overlay.pdf}
+\caption{Qualitative comparison on ISIC-2018 and five polyp datasets under the 1\% labeled setting. For each test image we show the predictions of nine semi-supervised and SAM-based baselines together with DuetSAM (ours) and the ground truth, with predicted masks overlaid on the original image (cyan-blue) and ground-truth masks in green. Per-panel numbers are Dice scores. DuetSAM produces segmentations that are consistently closest to the ground truth across both easy and hard domains, whereas several baselines either collapse to empty masks (e.g., MC-Net on CVC-300) or leak beyond the lesion boundary (e.g., UA-MT on ETIS-LaribPolypDB).}
+\label{fig:qualitative-comparison}
+\end{figure*}
+
+% ---- Figure 2: nine baselines vs. DuetSAM on ISIC-2018 (bar chart) --------
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig1_nine_methods_isic.pdf}
+\caption{IoU of nine semi-supervised and SAM-based methods on ISIC-2018 at 1\% and 10\% labeled budgets. The dashed line marks DuetSAM (ours) trained with only 1\% labels, which already exceeds every baseline at both budgets.}
+\label{fig:nine-methods-isic}
+\end{figure}
+
+% ---- Figure 3: label-budget progression on Kvasir (line chart) ------------
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/Kvasir_prompt_progression.pdf}
+\caption{Label-budget progression on Kvasir under one protocol throughout (seed 1337, prompt dropout 0.1). The first point is AlignCue-only with a frozen SAM2 (no training); the remaining points add 5, 1\%, 10\%, and 100\% labeled images, all trained with AlignCue point prompts. Most of the gain is already obtained with a handful of labels, and the semi-supervised 1\% setting is within 1.1 Dice of full supervision.}
+\label{fig:kvasir-progression}
+\end{figure}

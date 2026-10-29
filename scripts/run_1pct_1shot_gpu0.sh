@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 # GPU0 (balanced ~18h training): ISIC 1pct+1shot group1(frozen) + 1pct ISIC NoPrompt, 1pct Polyp WeSAM, 1shot ISIC NoPrompt, 1shot Polyp WeSAM
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON="${PYTHON:-/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python}"
 IDX="$ROOT/output_current/nested_budget_control_20260823/indices"
 ISIC_LABELED="$IDX/isic/seed1337/labeled_1pct.json"

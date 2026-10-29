@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 # GPU1 robustness queue: dropout+jitter and pseudo-label agreement gate on ISIC 1pct.
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON="${PYTHON:-/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python}"
 IDX="$ROOT/output_current/nested_budget_control_20260823/indices/isic/seed1337"
 OUT="$ROOT/output_current/fair_ablation_1pct_fixed_seed1337"

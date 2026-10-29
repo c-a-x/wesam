@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON="/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python"
 ISIC_PATTERN="run_semisup_manifest.py --dataset isic.*output_current/isic/full_gt"
 POLYP_FULL_PATTERN="run_polyp_manifest.py.*output_current/Polyp/full_gt"

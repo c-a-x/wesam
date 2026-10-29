@@ -1,0 +1,37 @@
+{
+  "stage": 1,
+  "source_map": [
+    {"id": "P001", "type": "paper-text", "locator": "README.md 第1-31行", "summary": "前身方法 WeSAM：SAM 预训练强但下游域表现差；通过弱监督自训练+锚网络正则+对比损失适配 SAM；仅 LoRA 微调注意力层", "confidence": "high"},
+    {"id": "P002", "type": "paper-text", "locator": "IFP_WESAM_SEMISUP_METHOD.md 第1-100行", "summary": "IFP 图文提示+高置信半监督：DINO+CLIP 冻结，投影头对齐，最高分 patch 中心作正点；Student 真实监督+Teacher 伪标签；平衡采样", "confidence": "high"},
+    {"id": "P003", "type": "paper-text", "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第159-260行", "summary": "阶段 A 图文对齐：patch 正负样本构造、投影头为两层 MLP+L2 归一化、对齐损失三项、按最低损失存检查点", "confidence": "high"},
+    {"id": "P004", "type": "paper-text", "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第250-320行", "summary": "阶段 B 提示生成：DINO patch→img_head→与文本嵌入余弦相似度→top-1 patch→中心点坐标映射；有 GT 样本用 GT 内部点", "confidence": "high"},
+    {"id": "P005", "type": "paper-text", "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第455-540行", "summary": "教师伪标签门控：Teacher 预测 IoU≥阈值、非空、面积占比≤0.6、最小新增像素；多轮扩展 max_iters=1 关闭", "confidence": "high"},
+    {"id": "P006", "type": "paper-text", "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第537-620行", "summary": "总损失 L=1.0×L_sup+R(e)×0.1×L_teacher；EMA 更新 0.999/0.001；优化器 Adam lr 1e-4 warmup 250；Student 验证 mIoU 选模", "confidence": "high"},
+    {"id": "P007", "type": "paper-text", "locator": "组会汇报_DuetSAM_2026-10-13.md 第9-14行、102-145行", "summary": "新命名定稿：主方法 DuetSAM；AlignCue=图文对齐提示点生成（冻结 SAM2 纯推理可用）；EchoTrain=学生-EMA教师自训练；两者互补缺一不可", "confidence": "high"},
+    {"id": "P008", "type": "paper-text", "locator": "组会汇报_DuetSAM_2026-10-13.md 第168-265行", "summary": "实验设置与结果：1%/10% 标注预算、6 数据集、组件消融 AlignCue-only 71.50/EchoTrain-only 71.11/DuetSAM 82.27（1% 均值）；提示后端消融 CLIP-only 10.34/DINO-only 69.34/AlignCue 71.63", "confidence": "high"},
+    {"id": "P009", "type": "paper-text", "locator": "paper_ready/tables/ablation_group2_10pct.tex、ablation_group1_10pct.tex", "summary": "10% 标注逐数据集消融：AlignCue-only / EchoTrain-only / DuetSAM 三行对比，DuetSAM 全部最优", "confidence": "high"},
+    {"id": "P010", "type": "paper-text", "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第105-158行、第314-370行", "summary": "LoRA 注入位置：SAM2 基座全冻结，Hiera 图像编码器每个 trunk attention block 的 Q、V 投影插入 rank=4 LoRA；编码-解码数据流", "confidence": "high"},
+    {"id": "P011", "type": "paper-text", "locator": "PROJECT_ARCHITECTURE_FOR_FIGURES.md 第105-135行", "summary": "数据协议：固定种子选 labeled 子集（1%/10%），同一批少量标注既训练投影头又提供分割监督；验证/测试用 IFP 点不用 GT 生成 prompt", "confidence": "high"},
+    {"id": "E001", "type": "equation", "locator": "train_medical.py 第125-129行；PROJECT_ARCHITECTURE 第4.4节", "summary": "对齐损失：L=正拉近+负推远(间隔m)+0.5×正负分离", "confidence": "high"},
+    {"id": "E002", "type": "equation", "locator": "prompt_generator.py 第127-140行；PROJECT_ARCHITECTURE 第5.1节", "summary": "patch-文本余弦相似度评分图 s_i=cos(img_head(DINO patch_i), txt_head(CLIP 文本均值))", "confidence": "high"},
+    {"id": "E003", "type": "equation", "locator": "prompt_generator.py 第271-277行", "summary": "patch 索引到图像坐标：x=(c+0.5)W/W_g，y=(r+0.5)H/H_g", "confidence": "high"},
+    {"id": "E004", "type": "equation", "locator": "adaptation.py 第291-294行、第374行", "summary": "教师伪标签损失=focal+dice+0.1×IoU预测MSE", "confidence": "high"},
+    {"id": "E005", "type": "equation", "locator": "adaptation.py 第375-381行", "summary": "总损失=监督项+rampup×0.1×教师项（anchor/contrast 权重为0）", "confidence": "high"},
+    {"id": "E006", "type": "equation", "locator": "utils/tools.py 第14-19行", "summary": "EMA：教师=0.999×教师+0.001×学生", "confidence": "high"},
+    {"id": "E007", "type": "equation", "locator": "adaptation.py 第326-337行", "summary": "有标注样本监督损失=focal+dice（对完整 GT mask）", "confidence": "high"},
+    {"id": "E008", "type": "equation", "locator": "datasets/ISIC.py 第286-295行；PROJECT_ARCHITECTURE 第3.3节", "summary": "平衡采样权重：有标注样本 0.5/L、无标注 0.5/U", "confidence": "high"},
+    {"id": "E009", "type": "equation", "locator": "adaptation.py 第36-46行", "summary": "GT 内部正点：7×7 腐蚀后取距候选均值最近的像素", "confidence": "high"},
+    {"id": "C001", "type": "code", "locator": "ifp_alignment/common.py 第30-42行、第120-141行、第163-174行", "summary": "投影头=Linear→ReLU→Linear→L2归一化(输出512)；DINOv3/CLIP 冻结加载；patch token 固定网格提取；像素 mask→patch 标签", "confidence": "high"},
+    {"id": "C002", "type": "code", "locator": "ifp_alignment/train_medical.py 第35-129行、第160-229行", "summary": "参考集数据集(reference_images/reference_masks)、少样本选择(seed 42)、对齐训练循环 AdamW lr1e-4 margin0.3、按最低损失存最优检查点", "confidence": "high"},
+    {"id": "C003", "type": "code", "locator": "ifp_alignment/prompt_generator.py 第22-124行、第143-269行", "summary": "IFPPointPromptGenerator：冻结投影头、文本模板均值嵌入、top-k 选点、可扩展背景负点、教师伪标签迭代门控", "confidence": "high"},
+    {"id": "C004", "type": "code", "locator": "adaptation.py 第91-458行", "summary": "训练主循环：教师弱增强出伪标签→学生强增强拟合；有 GT 仅真实监督；momentum_update；验证 mIoU 存 best-student；结束后独立测试集终评", "confidence": "high"},
+    {"id": "C005", "type": "code", "locator": "sam_lora.py 第16-61行；model.py", "summary": "LoRA 包装 Hiera MultiScaleAttention.qkv：Q/V 通道加低秩增量；SAM2 基座冻结", "confidence": "high"},
+    {"id": "C006", "type": "code", "locator": "datasets/ISIC.py 第35-62行、第274-302行", "summary": "按比例/种子固定 labeled 子集；WeightedRandomSampler 按 0.5/L、0.5/U 权重平衡采样", "confidence": "high"},
+    {"id": "C007", "type": "code", "locator": "utils/tools.py 第14-19行、第60-63行", "summary": "copy_model=深拷贝+冻结；momentum_update=EMA", "confidence": "high"},
+    {"id": "C008", "type": "code", "locator": "configs/base_config.py 第1-70行", "summary": "默认参数：ema_rate 0.999、labeled_ratio 0.1、seed 1337、lr 1e-4、rampup 3、冻结策略", "confidence": "high"}
+  ],
+  "unavailable_materials": [
+    "DuetSAM 论文正文（未提供）——以组会汇报与方法文档为方法依据",
+    "多 seed 方差数据（行动项未完成）——效果论述不使用统计显著性主张"
+  ]
+}

@@ -163,6 +163,9 @@ def train_head(args: argparse.Namespace, support: Path) -> Path:
         ]
     else:
         checkpoint = output_dir / "ifp_medical_foreground_best.pt"
+        if getattr(args, "reuse_alignment", False) and checkpoint.is_file():
+            print(f"[reuse-alignment] using existing head: {checkpoint}", flush=True)
+            return checkpoint
         command = [
             sys.executable, "-m", "ifp_alignment.train_medical",
         "--reference-root", str(support),
@@ -203,6 +206,12 @@ def configure(args: argparse.Namespace, train: Path, validation: Path, alignment
     cfg.load_type = "soft"
     cfg.prompt = "none" if args.prompt_backend == "no-prompt" else "point"
     cfg.resume = False
+    if args.sam_backbone == "sam1":
+        cfg.model.type = "sam1_vit_b"
+        cfg.model.ckpt = str(args.sam1_checkpoint)
+        cfg.model.image_size = int(args.sam1_image_size)
+        cfg.model.lora_rank = int(args.sam1_lora_rank)
+        cfg.name = f"{cfg.name}_sam1"
     cfg.semi.enabled = True
     cfg.semi.labeled_ratio = args.labeled_ratio
     cfg.semi.labeled_count = args.labeled_count
@@ -213,6 +222,7 @@ def configure(args: argparse.Namespace, train: Path, validation: Path, alignment
     cfg.anchor_weight = args.anchor_weight
     cfg.contrast_weight = args.contrast_weight
     cfg.supervised_weight = 1.0
+    cfg.supervised_iou_weight = args.supervised_iou_weight
     cfg.unsupervised_rampup_epochs = args.unsupervised_rampup_epochs
     cfg.opt.learning_rate = args.learning_rate
     cfg.opt.warmup_steps = args.warmup_steps
@@ -222,8 +232,8 @@ def configure(args: argparse.Namespace, train: Path, validation: Path, alignment
     cfg.prompt_generator.dino_variant = "dino3h"
     cfg.prompt_generator.clip_variant = "clipl"
     cfg.prompt_generator.text_prompts = PROMPTS
-    cfg.prompt_generator.max_positive_points = 1
-    cfg.prompt_generator.min_positive_points = 1
+    cfg.prompt_generator.max_positive_points = args.max_positive_points
+    cfg.prompt_generator.min_positive_points = args.min_positive_points
     cfg.prompt_generator.include_box = False
     cfg.prompt_generator.labeled_prompt_mode = args.labeled_prompt_mode
     cfg.prompt_generator.labeled_gt_prompt_probability = args.labeled_gt_prompt_probability
@@ -292,6 +302,17 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--gpu", type=int, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--sam-backbone", choices=("sam2", "sam1"), default="sam2",
+        help="Segmentation backbone. 'sam1' uses ViT-B and the SAM1 LoRA path.",
+    )
+    parser.add_argument(
+        "--sam1-checkpoint", type=Path,
+        default=PROJECT_ROOT.parent / "CPAC-SAM" / "checkpoints" / "sam_vit_b_01ec64.pth",
+        help="SAM1 ViT-B checkpoint used when --sam-backbone sam1.",
+    )
+    parser.add_argument("--sam1-image-size", type=int, default=224)
+    parser.add_argument("--sam1-lora-rank", type=int, default=4)
     parser.add_argument("--epochs", type=int, default=10)
     parser.add_argument(
         "--alignment-epochs", type=int, default=1,
@@ -324,6 +345,14 @@ def parse_args() -> argparse.Namespace:
         help="Use GT points, generated prompts, or a mixture for labeled training images.",
     )
     parser.add_argument("--labeled-gt-prompt-probability", type=float, default=1.0)
+    parser.add_argument("--reuse-alignment", action="store_true",
+                        help="Reuse an existing IFP alignment checkpoint instead of retraining the head.")
+    parser.add_argument("--max-positive-points", type=int, default=1,
+                        help="Number of IFP-ranked positive points per prompt.")
+    parser.add_argument("--min-positive-points", type=int, default=1,
+                        help="Minimum positive points per prompt.")
+    parser.add_argument("--supervised-iou-weight", type=float, default=0.0,
+                        help="Plan A: weight of GT-IoU regression on labeled samples.")
     parser.add_argument("--teacher-weight", type=float, default=0.1)
     parser.add_argument("--anchor-weight", type=float, default=0.0)
     parser.add_argument("--contrast-weight", type=float, default=0.0)

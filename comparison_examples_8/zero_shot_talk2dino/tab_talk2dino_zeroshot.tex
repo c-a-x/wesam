@@ -1,0 +1,31 @@
+% Zero-shot Talk2DINO baseline vs. AlignCue-only / DuetSAM at 1% labels.
+% Talk2DINO: ICCV 2025, official HF checkpoint (DINOv2 ViT-B/14 + CLIP ViT-B/16
+% projection) pretrained on COCO image-caption pairs, evaluated zero-shot on the
+% medical test sets (no medical training). A DINOv3-ViTB reproduction under the
+% same protocol gives mean 15.14/10.58 (protocol A): same conclusion.
+% Protocol A: argmax(cos(patch,fg), cos(patch,bg)); B: cos(patch,fg) > 0.
+% Requires: \usepackage{booktabs}, \usepackage{graphicx}, \usepackage{multirow}
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Zero-shot open-vocabulary baseline. Talk2DINO (ICCV 2025) aligns CLIP ViT-B/16 text with DINOv2 ViT-B/14 patches using a projection pretrained on COCO image--caption pairs; we evaluate it zero-shot on the medical test sets without any medical training, under two threshold-free binarization protocols (A: foreground-vs-background text argmax; B: positive cosine similarity). Even though its projection is trained on two orders of magnitude more image--text pairs, it collapses on medical domains, whereas AlignCue, tuned on only 13 labeled images, and the full DuetSAM remain strong. All values are per-image mean Dice/IoU (\%) under the 1\% labeled protocol.}
+\label{tab:talk2dino-zeroshot}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Dataset & \multicolumn{2}{c}{Talk2DINO (zero-shot)} & AlignCue-only & DuetSAM (ours) \\
+\cmidrule(lr){2-3}
+ & Dice(\%) / IoU(\%) & Dice(\%) / IoU(\%) & Dice(\%) / IoU(\%) & Dice(\%) / IoU(\%) \\
+\midrule
+ISIC2018 & 52.68 / 38.73 & 39.67 / 27.99 & 70.92 / 60.49 & \textbf{88.64 / 81.61} \\
+Kvasir & 25.71 / 16.88 & 24.22 / 14.99 & 77.47 / 69.04 & \textbf{87.95 / 81.52} \\
+CVC-ClinicDB & 16.51 / 10.11 & 13.89 / 7.99 & 69.50 / 61.78 & \textbf{79.25 / 72.57} \\
+CVC-ColonDB & 13.93 / 8.55 & 12.53 / 7.45 & 71.91 / 64.46 & \textbf{78.16 / 71.45} \\
+CVC-300 & 4.03 / 2.19 & 6.40 / 3.36 & 81.08 / 73.69 & \textbf{87.83 / 81.42} \\
+ETIS-LaribPolypDB & 9.85 / 5.97 & 8.13 / 4.53 & 58.11 / 51.76 & \textbf{73.68 / 66.99} \\
+\midrule
+Mean (6 datasets) & 20.45 / 13.74 & 17.47 / 11.05 & 71.50 / 63.54 & \textbf{82.27 / 75.79} \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}

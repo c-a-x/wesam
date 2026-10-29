@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON="/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python"
 LAUNCHER="$ROOT/scripts/wesam_hidden_launch.py"
 IDX="$ROOT/output_current/nested_budget_control_20260823/indices"

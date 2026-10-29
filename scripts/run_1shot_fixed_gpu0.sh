@@ -2,7 +2,7 @@
 set -uo pipefail
 # TRUE 1-shot: 1 labeled + 1 support (the same image). Fixed files labeled_1shot.json / support_1shot.json.
 # GPU0: group1 ISIC (clip/dino/ifp, frozen) + 1shot ISIC WeSAM (training)
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON="${PYTHON:-/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python}"
 IDX="$ROOT/output_current/nested_budget_control_20260823/indices"
 ISIC_LABELED="$IDX/isic/seed1337/labeled_1shot.json"

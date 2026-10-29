@@ -1,0 +1,53 @@
+{
+  "stage": 2,
+  "terminology_ledger": [
+    {"concept": "分割基础模型", "canonical_zh": "图像分割基础模型", "source_terms": ["SAM", "SAM2", "Segment Anything"], "forbidden_aliases": ["SAM模型", "SAM2模型"]},
+    {"concept": "提示点", "canonical_zh": "提示点", "source_terms": ["point prompt", "positive point", "正点"], "forbidden_aliases": ["点击点", "prompt点"]},
+    {"concept": "图文对齐模块", "canonical_zh": "图文对齐提示点生成模块", "source_terms": ["AlignCue", "IFP"], "forbidden_aliases": ["IFP模块", "AlignCue模块"]},
+    {"concept": "半监督自训练模块", "canonical_zh": "师生半监督自训练模块", "source_terms": ["EchoTrain"], "forbidden_aliases": ["EchoTrain模块"]},
+    {"concept": "学生模型", "canonical_zh": "学生模型", "source_terms": ["Student"], "forbidden_aliases": []},
+    {"concept": "教师模型", "canonical_zh": "教师模型", "source_terms": ["Teacher", "EMA Teacher"], "forbidden_aliases": ["EMA模型"]},
+    {"concept": "伪标签", "canonical_zh": "伪标签", "source_terms": ["pseudo label", "pseudo mask", "伪掩膜"], "forbidden_aliases": ["伪标注", "伪mask"]},
+    {"concept": "图像投影头", "canonical_zh": "图像投影头", "source_terms": ["img_head", "image projection head"], "forbidden_aliases": []},
+    {"concept": "文本投影头", "canonical_zh": "文本投影头", "source_terms": ["txt_head", "text projection head"], "forbidden_aliases": []},
+    {"concept": "补丁标记", "canonical_zh": "图像块标记", "source_terms": ["patch token", "DINO patch"], "forbidden_aliases": ["patch特征", "图像块特征"]},
+    {"concept": "冻结图像编码器", "canonical_zh": "冻结的通用视觉编码器", "source_terms": ["DINOv3", "DINO", "frozen backbone"], "forbidden_aliases": ["DINOv3模型"]},
+    {"concept": "冻结文本编码器", "canonical_zh": "冻结的图文预训练文本编码器", "source_terms": ["CLIP", "text encoder"], "forbidden_aliases": ["CLIP模型"]},
+    {"concept": "低秩适配", "canonical_zh": "低秩适配", "source_terms": ["LoRA"], "forbidden_aliases": ["LoRA微调"]},
+    {"concept": "目标文本描述", "canonical_zh": "目标类别文本描述", "source_terms": ["text prompt", "text template", "类别文本"], "forbidden_aliases": ["文本提示"]},
+    {"concept": "平衡采样", "canonical_zh": "平衡采样", "source_terms": ["balanced sampling", "WeightedRandomSampler"], "forbidden_aliases": []},
+    {"concept": "质量门控", "canonical_zh": "质量门控", "source_terms": ["quality filtering", "gating", "置信度筛选"], "forbidden_aliases": ["质量筛选"]},
+    {"concept": "分割掩膜", "canonical_zh": "分割掩膜", "source_terms": ["mask", "segmentation mask"], "forbidden_aliases": ["掩码"]},
+    {"concept": "弱增强视图/强增强视图", "canonical_zh": "弱增强视图/强增强视图", "source_terms": ["weak view", "strong view", "I_weak", "I_strong"], "forbidden_aliases": []}
+  ],
+  "input_operation_output_map": [
+    {"operation": "S1 数据准备与标注子集划分", "input": "目标域图像集合及对应标注掩膜文件", "output": "训练集（含少量有标注样本与其余无标注样本）、验证集、测试集；固定随机种子"},
+    {"operation": "S2 图文对齐投影头训练", "input": "少量有标注参考图像及其掩膜、目标类别文本描述", "output": "训练好的图像投影头与文本投影头（冻结骨干）"},
+    {"operation": "S3 提示点生成", "input": "待处理图像、冻结视觉编码器、冻结文本编码器、两个投影头", "output": "目标内部提示点（单正点）"},
+    {"operation": "S4 教师伪标签生成", "input": "弱增强视图+提示点、教师模型（学生EMA副本）", "output": "经质量门控的伪标签掩膜"},
+    {"operation": "S5 学生模型更新", "input": "强增强视图+提示点、有标注样本真实掩膜、伪标签", "output": "更新后的学生模型低秩适配参数"},
+    {"operation": "S6 教师模型更新", "input": "更新后的学生模型参数", "output": "EMA 更新后的教师模型参数"},
+    {"operation": "S7 模型选择与分割输出", "input": "验证集图像、提示点、学生模型", "output": "目标分割掩膜（最终输出）"}
+  ],
+  "formula_inventory": [
+    {"source_id": "E001", "source_number": "(1)", "technical_role": "训练图文对齐投影头的对比式对齐目标", "disposition": "specification-equation-1"},
+    {"source_id": "E002", "source_number": "(2)", "technical_role": "由图像块特征与文本特征计算提示点候选评分图", "disposition": "specification-equation-2"},
+    {"source_id": "E003", "source_number": "(3)", "technical_role": "将评分最高图像块索引换算为图像平面提示点坐标", "disposition": "specification-equation-3"},
+    {"source_id": "E007", "source_number": "(4)", "technical_role": "有标注样本的真实监督损失", "disposition": "specification-equation-4"},
+    {"source_id": "E004", "source_number": "(5)", "technical_role": "无标注样本的伪标签监督损失", "disposition": "specification-equation-5"},
+    {"source_id": "E005", "source_number": "(6)", "technical_role": "总训练目标（含预热系数）", "disposition": "specification-equation-6"},
+    {"source_id": "E006", "source_number": "(7)", "technical_role": "教师参数 EMA 更新规则", "disposition": "specification-equation-7"},
+    {"source_id": "E008", "source_number": "(8)", "technical_role": "平衡采样权重", "disposition": "specification-equation-8"},
+    {"source_id": "E009", "source_number": "(9)", "technical_role": "有标注样本训练时提示点的构造规则", "disposition": "specification-equation-9"}
+  ],
+  "figure_inventory": [
+    {"source_id": "P003", "source_number": "方法图四栏布局", "type": "methodology", "disposition": "redraw-as-figure-2"},
+    {"source_id": "P002", "source_number": "总体结构流程图", "type": "methodology", "disposition": "redraw-as-figure-3"},
+    {"source_id": "P008", "source_number": "组件消融表", "type": "result", "disposition": "not-a-patent-figure"}
+  ],
+  "implementation_gaps": [
+    "[TO CONFIRM: 权利要求1是否增加'装置、设备及存储介质'类别权利要求]",
+    "[TO CONFIRM: AlignCue 训练用的参考集是否必须来自同一目标域（当前实现为同一数据集内 1% 标注）]",
+    "背景负点分支代码存在但实验配置未启用——作为可选实施例，不进入权利要求1"
+  ]
+}

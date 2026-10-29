@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -uo pipefail
-ROOT="/datanas01/nas01/Student-home/2024U/YBC/wesam2"
+ROOT="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM"
 PYTHON="/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python"
 LAUNCHER="$ROOT/scripts/wesam_hidden_launch.py"
-BASE="/datanas01/nas01/Student-home/2024U/YBC/wesam2/output_current/fair_ablation_supplement_20261001"
+BASE="/datanas01/nas01/Student-home/2024U/YBC/DuetSAM/output_current/fair_ablation_supplement_20261001"
 mkdir -p "$BASE/logs"
 run_one () {
   DS="$1"; LC="$2"; TAG="$3"

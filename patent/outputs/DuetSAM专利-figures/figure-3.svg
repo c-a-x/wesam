@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2580" height="1630" viewBox="0 0 2580 1630" font-family="Noto Sans CJK SC, Noto Sans CJK JP, sans-serif">
+<rect width="2580" height="1630" fill="white"/>
+<text x="1290.0" y="68.4" font-size="48" text-anchor="middle" fill="black">图3 师生半监督自训练模块结构示意图</text>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="black"/></marker></defs>
+<polyline points="1130,260 1130,320 1290,320 1290,380" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1360,185 2420,185 2420,1015 2020,1015" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="520,455 560,455" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1020,455 1060,455" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="790,530 790,660" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1020,735 1060,735" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1520,735 1540,735 1540,1015 1560,1015" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1520,455 1560,455" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1790,530 1790,660" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1790,810 1790,940" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1790,1090 1790,1180" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1790,1330 1790,1420" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="2020,1495 2060,1495" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="1560,1495 1360,1495" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<polyline points="900,1495 540,1495 540,455 1060,455" fill="none" stroke="black" stroke-width="3" marker-end="url(#arr)"/>
+<rect x="374.0" y="960.0" width="192" height="40" fill="white"/>
+<text x="470" y="992.6" font-size="36" text-anchor="middle" fill="black">EMA同步</text>
+<rect x="900" y="110" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1130.0" y="165.2" font-size="44" text-anchor="middle" fill="black">第一提示点（来自图</text>
+<text x="1130.0" y="220.2" font-size="44" text-anchor="middle" fill="black">文对齐模块）</text>
+<rect x="60" y="380" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="290.0" y="435.2" font-size="44" text-anchor="middle" fill="black">训练图像集（有标注</text>
+<text x="290.0" y="490.2" font-size="44" text-anchor="middle" fill="black">+掩膜/无标注）</text>
+<rect x="560" y="380" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="790.0" y="435.2" font-size="44" text-anchor="middle" fill="black">平衡采样（有/无标注</text>
+<text x="790.0" y="490.2" font-size="44" text-anchor="middle" fill="black">各约50%）</text>
+<rect x="1060" y="380" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1290.0" y="435.2" font-size="44" text-anchor="middle" fill="black">教师模型（弱增强视</text>
+<text x="1290.0" y="490.2" font-size="44" text-anchor="middle" fill="black">图，冻结）</text>
+<rect x="1560" y="380" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1790.0" y="435.2" font-size="44" text-anchor="middle" fill="black">质量门控（质量/面积</text>
+<text x="1790.0" y="490.2" font-size="44" text-anchor="middle" fill="black">/新增像素）</text>
+<rect x="1560" y="660" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1790.0" y="742.7" font-size="44" text-anchor="middle" fill="black">伪标签</text>
+<rect x="560" y="660" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="790.0" y="715.2" font-size="44" text-anchor="middle" fill="black">有标注样本及真实掩</text>
+<text x="790.0" y="770.2" font-size="44" text-anchor="middle" fill="black">膜</text>
+<rect x="1060" y="660" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1290.0" y="715.2" font-size="44" text-anchor="middle" fill="black">GT内部提示点（腐蚀</text>
+<text x="1290.0" y="770.2" font-size="44" text-anchor="middle" fill="black">近心）</text>
+<rect x="1560" y="940" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1790.0" y="995.2" font-size="44" text-anchor="middle" fill="black">学生模型（强增强视</text>
+<text x="1790.0" y="1050.2" font-size="44" text-anchor="middle" fill="black">图，低秩适配可训练）</text>
+<rect x="1560" y="1180" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1790.0" y="1235.2" font-size="44" text-anchor="middle" fill="black">监督损失+一致性损</text>
+<text x="1790.0" y="1290.2" font-size="44" text-anchor="middle" fill="black">失（低权重预热）</text>
+<rect x="1560" y="1420" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1790.0" y="1502.7" font-size="44" text-anchor="middle" fill="black">低秩适配参数更新</text>
+<rect x="900" y="1420" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="1130.0" y="1502.7" font-size="44" text-anchor="middle" fill="black">EMA教师参数更新</text>
+<rect x="2060" y="1420" width="460" height="150" fill="white" stroke="black" stroke-width="3"/>
+<text x="2290.0" y="1475.2" font-size="44" text-anchor="middle" fill="black">验证选模并输出目标</text>
+<text x="2290.0" y="1530.2" font-size="44" text-anchor="middle" fill="black">类别分割掩膜</text>
+</svg>

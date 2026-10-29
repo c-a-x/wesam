@@ -1,0 +1,48 @@
+{
+  "stage": 8,
+  "package_status": "review-draft（供发明人及专利代理师复核，非 filing-ready）",
+  "deliverables": [
+    "outputs/DuetSAM专利-权利要求书.docx（16项权利要求）",
+    "outputs/DuetSAM专利-说明书.docx（技术领域/背景/发明内容/附图说明/9个公式/5个实施例/3幅附图）",
+    "outputs/DuetSAM专利-说明书摘要.docx",
+    "outputs/DuetSAM专利-摘要附图.docx（复用图1）",
+    "outputs/DuetSAM专利-完整审阅稿.docx（含证据台账与发明人待确认问题）",
+    "outputs/DuetSAM专利-结构化草稿.json",
+    "outputs/DuetSAM专利-权利要求检查.txt（PASS）",
+    "outputs/DuetSAM专利-草稿验证报告.txt（PASS，0错误0警告）",
+    "outputs/DuetSAM专利-figures/figure-1..3.svg/png"
+  ],
+  "automated_checks": {
+    "audit_claims": "PASS：未发现权利要求结构性问题",
+    "validate_patent_draft": "PASS：结构、溯源、质量门槛全部通过（0 ERROR / 0 WARNING）",
+    "build_patent_package": "成功：5个DOCX + 3组SVG/PNG + 2个报告 + JSON"
+  },
+  "quality_scores": {
+    "evidence_support": 4,
+    "claim_architecture": 4,
+    "terminology_consistency": 4,
+    "enablement_detail": 3,
+    "technical_effect_reasoning": 4,
+    "formula_coverage": 4,
+    "figure_alignment": 4
+  },
+  "thresholds_met": true,
+  "unresolved_inventor_questions": [
+    "[TO CONFIRM: 是否增加装置、电子设备及计算机可读存储介质类别的权利要求]",
+    "[TO CONFIRM: DuetSAM相关论文的投稿/发表状态与公开日期（影响新颖性评估与时限）]",
+    "[TO CONFIRM: 发明人姓名与申请人/权利人信息]",
+    "[TO CONFIRM: 图文对齐投影头训练的参考集是否限定为同一目标域数据（当前实施例限定同域1%标注）]",
+    "[TO CONFIRM: 实施例5中的实验数值是否需要在申请日前固定为书面证据（实验记录归档）]"
+  ],
+  "publication_risks": [
+    "前身方法 WeSAM（arXiv:2312.03502，CVPR 2024）已公开，本专利新颖性主张限于 DuetSAM 相对 WeSAM 的增量：AlignCue 免GT图文提示点生成 + EchoTrain 师生伪标签协同 + 少量标注双重复用 + 平衡采样",
+    "若 DuetSAM 论文先于专利申请公开，可能影响新颖性；申请日应早于任何公开",
+    "组会汇报材料（2026-10-13）已在组内传播，需评估是否构成在先公开"
+  ],
+  "limitations": [
+    "enablement_detail=3：部分可选扩展（如多轮伪标签、负提示点）未给出完整参数表",
+    "实验效果为单seed记录，未做统计显著性主张",
+    "未做现有技术检索（prior-art search）；建议委托代理师做查新"
+  ],
+  "delivery_note": "本包为起草辅助材料，需发明人确认待确认问题并经中国执业专利代理师复核后方可提交；自动化检查通过不代表可专利性或申请就绪。"
+}

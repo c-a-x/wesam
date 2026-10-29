@@ -1,0 +1,43 @@
+{
+  "stage": 0,
+  "detected_axes": {
+    "source_format": "mixed-project",
+    "task_mode": "full-draft",
+    "invention_type": "algorithm-software"
+  },
+  "source_files": [
+    {"path": "wesam2/README.md", "role": "前身方法 WeSAM（CVPR 2024）背景与技术路线"},
+    {"path": "wesam2/IFP_WESAM_SEMISUP_METHOD.md", "role": "方法流程文档（IFP 图文提示 + 高置信半监督）"},
+    {"path": "wesam2/PROJECT_ARCHITECTURE_FOR_FIGURES.md", "role": "系统架构、公式、数据协议、门控参数"},
+    {"path": "wesam2/组会汇报_DuetSAM_2026-10-13.md", "role": "新命名 DuetSAM/AlignCue/EchoTrain 与实验结果"},
+    {"path": "wesam2/comparison_examples_8/paper_ready/tables/*.tex", "role": "消融与主结果表"},
+    {"path": "wesam2/ifp_alignment/common.py", "role": "投影头与冻结骨干实现"},
+    {"path": "wesam2/ifp_alignment/train_medical.py", "role": "图文对齐头训练与对齐损失"},
+    {"path": "wesam2/ifp_alignment/prompt_generator.py", "role": "提示点生成与教师伪标签门控"},
+    {"path": "wesam2/adaptation.py", "role": "学生-教师半监督训练主循环"},
+    {"path": "wesam2/sam_lora.py", "role": "SAM2-LoRA 注入实现"},
+    {"path": "wesam2/model.py", "role": "SAM2 编码-解码封装"},
+    {"path": "wesam2/datasets/ISIC.py", "role": "标注子集划分与平衡采样器"},
+    {"path": "wesam2/utils/tools.py", "role": "模型深拷贝冻结与 EMA 更新"},
+    {"path": "wesam2/configs/base_config.py", "role": "默认超参数"}
+  ],
+  "requested_deliverables": [
+    "权利要求书",
+    "说明书",
+    "说明书摘要",
+    "摘要附图",
+    "结构化草稿与验证报告"
+  ],
+  "target_jurisdiction": "中国发明专利",
+  "publication_status": "[TO CONFIRM: DuetSAM 相关论文是否已投/已发表、公开日期；WeSAM 前身论文（arXiv:2312.03502, CVPR 2024）为已公开现有技术，需在背景中谨慎处理]",
+  "known_disclosure_dates": [
+    "WeSAM 前身：arXiv 2312.03502（2023-12），CVPR 2024 已发表——属于现有技术",
+    "DuetSAM 论文：[TO CONFIRM: 投稿/发表状态]"
+  ],
+  "inventor_facts": "[TO CONFIRM: 发明人姓名、申请人/权利人单位]",
+  "risk_flags": [
+    "项目代码与文档使用商品名（SAM2、DINOv3、CLIP、LoRA），正式文本需改用上位功能术语",
+    "WeSAM 为已公开前身，本专利的新颖性主张必须限于 DuetSAM 相对 WeSAM 的增量（AlignCue 免 GT 图文提示 + EchoTrain 师生伪标签协同 + 少量标注双重复用）",
+    "实验结果为单 seed 记录，效果论述须以定性机制为主、具体数值须标注测试语境"
+  ]
+}

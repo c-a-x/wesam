@@ -1,0 +1,45 @@
+% Ablation: AlignCue / EchoTrain components and their combination at 10% labels.
+% Fair protocol (seed 1337), labeled-prompt-mode = AlignCue for all rows.
+% Requires: \usepackage{booktabs}, \usepackage{graphicx}, \usepackage{multirow}
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Component ablation of DuetSAM under the 10\% labeled setting. AlignCue-only applies the alignment module to generate point prompts for a frozen SAM2 without training. EchoTrain-only trains the student--teacher self-training framework without alignment prompts. DuetSAM combines both components. All rows follow the fair protocol with seed 1337 and use AlignCue-generated labeled prompts. Dice denotes mean F1; all values are final test metrics in percent. The best result for each dataset is highlighted in bold.}
+\label{tab:ablation-group2-10pct}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrr}
+\toprule
+\multirow{2}{*}{Methods} & \multirow{2}{*}{Dataset} & \multicolumn{2}{c}{10\% labeled} \\
+ &  & Dice(\%) & IoU(\%) \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{ISIC}} & 71.72 & 61.27 \\
+EchoTrain-only &  & 88.37 & 80.89 \\
+DuetSAM (ours) &  & \textbf{89.06} & \textbf{81.91} \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{Kvasir}} & 76.98 & 68.80 \\
+EchoTrain-only &  & 87.18 & 80.95 \\
+DuetSAM (ours) &  & \textbf{88.10} & \textbf{81.74} \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{CVC-ClinicDB}} & 67.38 & 59.42 \\
+EchoTrain-only &  & 80.97 & 73.43 \\
+DuetSAM (ours) &  & \textbf{81.53} & \textbf{75.42} \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{CVC-ColonDB}} & 71.37 & 63.83 \\
+EchoTrain-only &  & 78.31 & 70.68 \\
+DuetSAM (ours) &  & \textbf{79.36} & \textbf{72.25} \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{CVC-300}} & 79.82 & 72.44 \\
+EchoTrain-only &  & 86.95 & 80.11 \\
+DuetSAM (ours) &  & \textbf{88.40} & \textbf{81.41} \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{ETIS-LaribPolypDB}} & 57.59 & 51.26 \\
+EchoTrain-only &  & 69.79 & 62.95 \\
+DuetSAM (ours) &  & \textbf{74.35} & \textbf{67.35} \\
+\midrule
+AlignCue-only & Mean (6 datasets) & 70.81 & 62.84 \\
+EchoTrain-only & Mean (6 datasets) & 81.93 & 74.83 \\
+DuetSAM (ours) & Mean (6 datasets) & \textbf{83.47} & \textbf{76.68} \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}

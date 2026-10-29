@@ -1,0 +1,60 @@
+% ============================================================================
+% [examples_8 / provenance] WeSAM full-supervision upper-bound comparison in
+%   the FAIR protocol family (seed 1337, IFP-point training prompts,
+%   prompt-dropout 0.1). Sources:
+%   - ISIC 1%:  output_current/isic_dropout_sweep/full_01 (88.64/81.61)
+%   - ISIC 10%: output_current/fair_ablation_10pct_seed1337_rerun/isic_dropout_01 (89.06/81.91)
+%   - ISIC Full: output_current/fair_full_drop01_s1337/isic_full_drop01_s1337 (88.74/81.50)
+%   - Polyp 1%:  output_current/fair_ablation_1pct_fixed_seed1337/group2/1pct_polyp_wesam_dropout01
+%   - Polyp 10%: output_current/fair_ablation_10pct_seed1337_rerun/polyp_dropout_01
+%   - Polyp Full: output_current/fair_full_drop01_s1337/polyp_full_drop01_s1337
+%   Identical hyper-parameters across the three budgets: seed 1337, lr 2e-4,
+%   10 epochs, batch 4, warmup 100, alignment 1 epoch (seed 1337), teacher
+%   0.1, anchor/contrast 0, train-prompt-dropout 0.1. The IFP reference set
+%   scales with the labeled budget (13/130/1305 images); the Full runs have
+%   no unlabeled pool so the EMA Teacher never fires and training is pure
+%   IFP-point supervision. The previous accelerated/seed-3407 version
+%   remains in git history (metrics_fullsupervision_comparison_seed3407.tex).
+% ============================================================================
+% Requires: \usepackage{booktabs}, \usepackage{graphicx}, \usepackage{multirow}
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Label-efficiency comparison of WeSAM against full supervision (100\% GT) under one protocol (fair family: seed 1337, IFP-point training prompts, prompt-dropout 0.1; parenthesized counts are labeled training images). Under this protocol 10\%-labeled WeSAM matches or slightly surpasses full supervision on both datasets (Polyp mean $+0.14$, ISIC $+0.41$), while 1\%-labeled WeSAM stays within 1.2 points of full supervision. Per-domain, full supervision retains an edge on easy domains (Kvasir, CVC-300) and on the hardest domain (ETIS), whereas the semi-supervised 10\% setting leads on CVC-ClinicDB and CVC-ColonDB.}
+\label{tab:fullsupervision-comparison-fair-seed1337}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrr}
+\toprule
+\multirow{2}{*}{Dataset} & \multirow{2}{*}{Budget} & Dice(\%) & IoU(\%) & vs Full ($\Delta$IoU) \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{ISIC}} & 1\% (26 imgs) & 88.64 & 81.61 & +0.11 \\
+ & 10\% (259 imgs) & \textbf{89.06} & \textbf{81.91} & +0.41 \\
+ & Full (2594 imgs) & 88.74 & 81.50 & — \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{Kvasir}} & 1\% (13 imgs) & 87.95 & 81.52 & -1.83 \\
+ & 10\% (130 imgs) & 88.10 & 82.07 & -1.28 \\
+ & Full (1305 imgs) & \textbf{89.26} & \textbf{83.35} & — \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{CVC-ClinicDB}} & 1\% (13 imgs) & 79.25 & 72.57 & -1.13 \\
+ & 10\% (130 imgs) & \textbf{82.94} & \textbf{77.14} & +3.44 \\
+ & Full (1305 imgs) & 80.28 & 73.70 & — \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{CVC-ColonDB}} & 1\% (13 imgs) & \textbf{78.16} & \textbf{71.45} & +1.44 \\
+ & 10\% (130 imgs) & 78.12 & 70.92 & +0.91 \\
+ & Full (1305 imgs) & 77.16 & 70.01 & — \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{CVC-300}} & 1\% (13 imgs) & 87.83 & 81.42 & -2.50 \\
+ & 10\% (130 imgs) & 88.38 & 81.96 & -1.96 \\
+ & Full (1305 imgs) & \textbf{90.10} & \textbf{83.92} & — \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{ETIS-LaribPolypDB}} & 1\% (13 imgs) & 73.68 & 66.99 & -1.56 \\
+ & 10\% (130 imgs) & 74.98 & 68.11 & -0.44 \\
+ & Full (1305 imgs) & \textbf{74.73} & \textbf{68.55} & — \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{Mean}} & 1\% & 81.37 & 74.79 & -1.11 \\
+ & 10\% & \textbf{82.50} & \textbf{76.04} & +0.14 \\
+ & Full (1305 imgs) & 82.31 & 75.90 & — \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}
