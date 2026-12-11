@@ -1,5 +1,8 @@
 import os
 import time
+import json
+import hashlib
+from pathlib import Path
 import torch
 import lightning as L
 import torch.nn.functional as F
@@ -108,10 +111,29 @@ def train_sam(
     dice_loss = DiceLoss()
     contra_loss = ContraLoss()
     best_student_iou = float("-inf")
+    verify_update = bool(getattr(cfg, "verify_decoder_update", False))
+    update_verified = False
+    # Anchor plan (soft-reference regularisation): after ``anchor_snapshot_epoch``
+    # epochs the student is frozen into a fixed anchor; from the next epoch its
+    # foreground probabilities are used as a stop-grad MSE target on the
+    # unlabeled branch.
+    anchor_soft_weight = float(getattr(cfg, "anchor_soft_weight", 0.0) or 0.0)
+    anchor_snapshot_epoch = max(0, int(getattr(cfg, "anchor_snapshot_epoch", 1) or 0))
 
     for epoch in range(1, cfg.num_epochs + 1):
         # The Student must be in training mode after its validation pass.
         model.train()
+        if anchor_soft_weight > 0 and anchor_model is None and epoch > anchor_snapshot_epoch:
+            # Drop any cached activations so the deep copy stays compact.
+            model.image_embeddings = None
+            model.vision_pos_enc = None
+            model.high_res_feats = None
+            anchor_model = copy_model(model)
+            anchor_model.eval()
+            fabric.print(
+                f"[anchor] frozen snapshot taken after epoch {anchor_snapshot_epoch} "
+                f"(anchor soft loss active from epoch {epoch})"
+            )
         batch_time = AverageMeter()
         data_time = AverageMeter()
         focal_losses = AverageMeter()
@@ -120,6 +142,7 @@ def train_sam(
         iou_sup_losses = AverageMeter()
         teacher_losses = AverageMeter()
         anchor_losses = AverageMeter()
+        anchor_soft_losses = AverageMeter()
         contra_losses = AverageMeter()
         sup_losses = AverageMeter()
         ifp_consistency_losses = AverageMeter()
@@ -183,6 +206,10 @@ def train_sam(
                         raise RuntimeError("Unlabeled samples require an EMA Teacher model.")
                     if anchor_model is not None:
                         anchor_image_embeds, anchor_masks, anchor_iou_predictions, anchor_res_masks = anchor_model(images_weak, prompts)
+                        # Do not keep the frozen anchor's activation cache alive.
+                        anchor_model.image_embeddings = None
+                        anchor_model.vision_pos_enc = None
+                        anchor_model.high_res_feats = None
                     else:
                         anchor_image_embeds = None
                         anchor_masks = [None] * batch_size
@@ -247,6 +274,7 @@ def train_sam(
             loss_dice = torch.tensor(0., device=fabric.device)
             loss_iou = torch.tensor(0., device=fabric.device)
             loss_anchor = torch.tensor(0., device=fabric.device)
+            loss_anchor_soft = torch.tensor(0., device=fabric.device)
             loss_contra = torch.tensor(0., device=fabric.device)
             unlabeled_count = 0
             pseudo_count = 0
@@ -267,6 +295,17 @@ def train_sam(
 
                 unlabeled_count += 1
                 unlabeled_indices.append(i)
+
+                # Anchor soft-reference term: dense, stop-grad MSE between the
+                # student's strong-view probability map and the frozen anchor's
+                # weak-view probability map. Weak and strong views share the
+                # same geometry (strong = photometric only), so no warping is
+                # required. Applied before pseudo-label gating so that samples
+                # rejected by the teacher gate still receive a constraint.
+                if anchor_soft_weight > 0 and anchor_mask is not None:
+                    p_student = torch.sigmoid(pred_mask)
+                    p_anchor = torch.sigmoid(anchor_mask).detach()
+                    loss_anchor_soft += F.mse_loss(p_student, p_anchor, reduction="mean")
 
                 if cfg.anchor_weight > 0:
                     if anchor_mask is None:
@@ -314,6 +353,7 @@ def train_sam(
                 loss_iou = loss_iou / pseudo_count
             if unlabeled_count > 0:
                 loss_anchor = loss_anchor / unlabeled_count
+                loss_anchor_soft = loss_anchor_soft / unlabeled_count
 
             # GT 监督 loss: only exposed labeled samples use ground-truth masks.
             loss_sup = torch.tensor(0., device=fabric.device)
@@ -376,6 +416,7 @@ def train_sam(
             unsup_ramp = min(1.0, epoch / rampup_epochs)
             loss_total = (unsup_ramp * cfg.teacher_weight * teacher_loss +
                           unsup_ramp * cfg.anchor_weight * loss_anchor +
+                          unsup_ramp * anchor_soft_weight * loss_anchor_soft +
                           unsup_ramp * cfg.contrast_weight * loss_contra +
                           cfg.supervised_weight * loss_sup +
                           supervised_iou_weight * loss_iou_sup)
@@ -385,9 +426,48 @@ def train_sam(
             # were all rejected. It has no supervised or pseudo-label signal.
             if loss_total.requires_grad:
                 fabric.backward(loss_total)
+                witness = None
+                if verify_update and not update_verified and any(group["lr"] > 0 for group in optimizer.param_groups):
+                    decoder = dict(model.model.sam_mask_decoder.named_parameters())
+                    grads = {name: param.grad for name, param in decoder.items() if param.grad is not None}
+                    train_decoder = not cfg.model.freeze.mask_decoder
+                    if train_decoder:
+                        assert grads, "解冻 Decoder 没有梯度"
+                        assert all(bool(torch.isfinite(grad).all()) for grad in grads.values()), "Decoder 梯度非有限值"
+                        name = max(grads, key=lambda key: float(grads[key].abs().max()))
+                        grad_max = float(grads[name].abs().max())
+                        assert grad_max > 0, "Decoder 梯度全为零"
+                    else:
+                        assert not grads, "冻结 Decoder 意外获得梯度"
+                        name, grad_max = "mask_tokens.weight", 0.0
+                    param = decoder[name]
+                    teacher_param = (dict(teacher_model.model.sam_mask_decoder.named_parameters())[name]
+                                     if teacher_model is not None else None)
+                    witness = (name, param, param.detach().clone(), teacher_param,
+                               teacher_param.detach().clone() if teacher_param is not None else None, grad_max)
                 optimizer.step()
                 if teacher_model is not None:
                     momentum_update(model, teacher_model, momentum=cfg.ema_rate)
+                if witness is not None:
+                    name, param, before, teacher_param, teacher_before, grad_max = witness
+                    delta = float((param.detach() - before).abs().max())
+                    assert (delta == 0 if cfg.model.freeze.mask_decoder else delta > 0), "Decoder 更新与冻结配置不符"
+                    ema_error = None
+                    if teacher_param is not None:
+                        assert not teacher_param.requires_grad and teacher_param.grad is None
+                        expected = teacher_before.clone()
+                        if not cfg.model.freeze.mask_decoder:
+                            expected.mul_(cfg.ema_rate).add_(param.detach(), alpha=1 - cfg.ema_rate)
+                        ema_error = float((teacher_param.detach() - expected).abs().max())
+                        assert torch.allclose(teacher_param, expected, atol=1e-7, rtol=1e-5), "Teacher Decoder EMA 更新不符"
+                    evidence = {"epoch": epoch, "batch": iter + 1, "decoder_frozen": bool(cfg.model.freeze.mask_decoder),
+                                "parameter": name, "gradient_max_abs": grad_max, "student_update_max_abs": delta,
+                                "teacher_ema_max_abs_error": ema_error,
+                                "learning_rates": {group.get("name", str(index)): group["lr"]
+                                                   for index, group in enumerate(optimizer.param_groups)}}
+                    Path(cfg.out_dir, "decoder_update_check.json").write_text(json.dumps(evidence, indent=2) + "\n")
+                    fabric.print(f"[decoder-update-check] {json.dumps(evidence)}")
+                    update_verified = True
                 scheduler.step()
             optimizer.zero_grad()
             model.image_embeddings = None
@@ -402,6 +482,7 @@ def train_sam(
             iou_losses.update(loss_iou.item(), batch_size)
             teacher_losses.update(teacher_loss.item(), batch_size)
             anchor_losses.update(loss_anchor.item(), batch_size)
+            anchor_soft_losses.update(loss_anchor_soft.item(), batch_size)
             contra_losses.update(loss_contra.item(), batch_size)
             sup_losses.update(loss_sup.item(), batch_size)
             ifp_consistency_losses.update(loss_ifp_consistency.item(), batch_size)
@@ -420,6 +501,7 @@ def train_sam(
                          f' | IoU Loss [{iou_losses.val:.4f} ({iou_losses.avg:.4f})]'
                          f' | Teacher Loss [{teacher_losses.val:.4f} ({teacher_losses.avg:.4f})]'
                          f' | Anchor Loss [{anchor_losses.val:.4f} ({anchor_losses.avg:.4f})]'
+                         f' | Anchor Soft [{anchor_soft_losses.val:.4f} ({anchor_soft_losses.avg:.4f})]'
                          f' | Contrast Loss [{contra_losses.val:.4f} ({contra_losses.avg:.4f})]'
                          f' | Supervised Loss [{sup_losses.val:.4f} ({sup_losses.avg:.4f})]'
                          f' | IFP Consistency [{ifp_consistency_losses.val:.4f} ({ifp_consistency_losses.avg:.4f})]'
@@ -435,6 +517,7 @@ def train_sam(
             loss_logger = {"Focal Loss": focal_losses.avg, "Dice Loss": dice_losses.avg,
                 "IoU Loss": iou_losses.avg, "Teacher Loss": teacher_losses.avg,
                 "Anchor Loss": anchor_losses.avg, "Contrast Loss": contra_losses.avg,
+                "Anchor Soft Loss": anchor_soft_losses.avg,
                 "Supervised Loss": sup_losses.avg, "IFP Consistency": ifp_consistency_losses.avg,
                 "IFP Count": ifp_consistency_counts.avg, "Labeled Count": labeled_counts.avg,
                 "Unlabeled Count": unlabeled_counts.avg, "Valid Pseudo": pseudo_counts.avg,
@@ -471,7 +554,15 @@ def configure_opt(cfg: Box, model: Model):
         else:
             return 1 / (cfg.opt.decay_factor**2)
 
-    optimizer = torch.optim.Adam(model.model.parameters(), lr=cfg.opt.learning_rate, weight_decay=cfg.opt.weight_decay)
+    trainable = [(name, param) for name, param in model.model.named_parameters() if param.requires_grad]
+    decoder = [param for name, param in trainable if name.startswith("sam_mask_decoder.")]
+    other = [param for name, param in trainable if not name.startswith("sam_mask_decoder.")]
+    groups = [{"params": other, "lr": cfg.opt.learning_rate, "name": "encoder_lora"}]
+    if decoder:
+        decoder_lr = getattr(cfg.opt, "decoder_learning_rate", None)
+        decoder_lr = cfg.opt.learning_rate * 0.1 if decoder_lr is None else float(decoder_lr)
+        groups.append({"params": decoder, "lr": decoder_lr, "name": "mask_decoder"})
+    optimizer = torch.optim.Adam(groups, weight_decay=cfg.opt.weight_decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
 
     return optimizer, scheduler
@@ -538,6 +629,32 @@ def main(cfg: Box) -> None:
     load_datasets = call_load_dataset(cfg)
     train_data, val_data = load_datasets(cfg, model.image_size)
     optimizer, scheduler = configure_opt(cfg, model)
+    if bool(getattr(cfg, "verify_decoder_update", False)):
+        decoder_params = list(model.model.sam_mask_decoder.parameters())
+        assert all(param.requires_grad == (not cfg.model.freeze.mask_decoder) for param in decoder_params)
+        hashes = {}
+        for group_name, predicate in (
+            ("encoder_lora", lambda name: "linear_a" in name or "linear_b" in name),
+            ("mask_decoder", lambda name: name.startswith("sam_mask_decoder.")),
+        ):
+            digest = hashlib.sha256()
+            for name, param in model.model.named_parameters():
+                if predicate(name):
+                    digest.update(name.encode())
+                    digest.update(param.detach().float().cpu().contiguous().numpy().tobytes())
+            hashes[group_name] = digest.hexdigest()
+        runtime = {
+            "decoder_frozen": bool(cfg.model.freeze.mask_decoder), "image_size": model.image_size,
+            "decoder_parameters": sum(param.numel() for param in decoder_params),
+            "decoder_trainable_parameters": sum(param.numel() for param in decoder_params if param.requires_grad),
+            "trainable_parameters": sum(param.numel() for param in model.parameters() if param.requires_grad),
+            "optimizer_groups": [{"name": group.get("name"), "base_lr": group["initial_lr"],
+                                  "parameters": sum(param.numel() for param in group["params"])}
+                                 for group in optimizer.param_groups],
+            "initial_sha256": hashes, "training_batches_per_epoch": len(train_data),
+        }
+        Path(cfg.out_dir, "training_setup.json").write_text(json.dumps(runtime, indent=2) + "\n")
+        fabric.print(f"[training-setup] {json.dumps(runtime)}")
 
     train_data = fabric._setup_dataloader(train_data)
     val_data = fabric._setup_dataloader(val_data)

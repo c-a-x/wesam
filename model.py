@@ -12,7 +12,12 @@ from configs.config import cfg
 class Model(nn.Module):
     mask_threshold: float = 0.0
 
-    def __new__(cls, cfg):
+    def __new__(cls, cfg=None):
+        # ``copy.deepcopy`` rebuilds instances through ``cls.__new__(cls)``
+        # without arguments, so tolerate a missing cfg and skip the dispatch.
+        if cfg is None:
+            return super().__new__(cls)
+
         # Evaluation scripts do not expose SAM-backbone flags.  Allow a
         # process-level override so the same scripts can load SAM1 runs.
         if os.environ.get("WESAM_SAM_BACKBONE", "").lower() == "sam1":
@@ -60,6 +65,8 @@ class Model(nn.Module):
                 param.requires_grad = False
 
         self.finetune()
+        # LoRA 初始化会冻结解码器，在其后落实本次实验的冻结设置。
+        self.model.sam_mask_decoder.requires_grad_(not self.cfg.model.freeze.mask_decoder)
 
     def finetune(self):
         LoRA_Sam2(self.model, 4)

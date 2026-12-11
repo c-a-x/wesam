@@ -196,6 +196,15 @@ def train_head(args, support: Path, prompts: list[str]) -> Path:
         return checkpoint
 
     checkpoint = out / "ifp_medical_foreground_best.pt"
+    if args.alignment_checkpoint is not None:
+        import shutil
+        if not args.alignment_checkpoint.is_file():
+            raise FileNotFoundError(args.alignment_checkpoint)
+        out.mkdir(parents=True, exist_ok=True)
+        if checkpoint.resolve() != args.alignment_checkpoint.resolve():
+            shutil.copy2(args.alignment_checkpoint, checkpoint)
+        print(f"[fixed-alignment] {args.alignment_checkpoint}", flush=True)
+        return checkpoint
     if getattr(args, "reuse_alignment", False) and checkpoint.is_file():
         print(f"[reuse-alignment] using existing head: {checkpoint}", flush=True)
         return checkpoint
@@ -238,7 +247,10 @@ def configure(args, spec: dict, train: Path, validation: Path, test: Path, head:
     )
     cfg.supervised_iou_weight = args.supervised_iou_weight
     cfg.unsupervised_rampup_epochs = args.unsupervised_rampup_epochs
+    cfg.model.freeze.mask_decoder = not args.train_mask_decoder
     cfg.opt.learning_rate = args.learning_rate
+    cfg.opt.decoder_learning_rate = args.decoder_learning_rate
+    cfg.verify_decoder_update = args.verify_decoder_update
     cfg.opt.warmup_steps = args.warmup_steps
     prompt = cfg.prompt_generator
     prompt_backend = "ifp" if args.prompt_backend == "hybrid" else args.prompt_backend
@@ -340,6 +352,14 @@ def parse_args() -> argparse.Namespace:
         help="Weight for GT mask focal+dice loss on labeled samples.",
     )
     parser.add_argument("--learning-rate", type=float, default=1e-4)
+    parser.add_argument("--train-mask-decoder", action="store_true",
+                        help="LoRA 初始化后解冻 Mask Decoder，默认保持冻结。")
+    parser.add_argument("--decoder-learning-rate", type=float, default=None,
+                        help="解码器学习率；解冻时默认取 LoRA 学习率的 1/10。")
+    parser.add_argument("--verify-decoder-update", action="store_true",
+                        help="记录并断言首个训练更新的解码器梯度、权重变化与 Teacher EMA。")
+    parser.add_argument("--alignment-checkpoint", type=Path,
+                        help="使用指定的冻结 IFP 对齐头，不重新训练。")
     parser.add_argument("--warmup-steps", type=int, default=250)
     parser.add_argument("--unsupervised-rampup-epochs", type=int, default=3)
     parser.add_argument("--fallback-confidence-threshold", type=float, default=None)
@@ -371,6 +391,10 @@ def parse_args() -> argparse.Namespace:
 
 if __name__ == "__main__":
     args = parse_args()
+    if args.decoder_learning_rate is not None and args.decoder_learning_rate <= 0:
+        raise ValueError("--decoder-learning-rate 必须为正数")
+    if args.train_mask_decoder and args.decoder_learning_rate is None:
+        args.decoder_learning_rate = args.learning_rate * 0.1
     spec = SPECS[args.dataset]
     # Set this before starting the projection-head subprocess so it and the
     # subsequent SAM2 process stay on the same requested physical GPU.

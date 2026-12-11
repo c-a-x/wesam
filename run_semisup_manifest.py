@@ -159,6 +159,15 @@ def train_head(args, support: Path, prompts: list[str]) -> Path:
         return checkpoint
 
     checkpoint = out / "ifp_medical_foreground_best.pt"
+    if args.alignment_checkpoint is not None:
+        import shutil
+        if not args.alignment_checkpoint.is_file():
+            raise FileNotFoundError(args.alignment_checkpoint)
+        out.mkdir(parents=True, exist_ok=True)
+        if checkpoint.resolve() != args.alignment_checkpoint.resolve():
+            shutil.copy2(args.alignment_checkpoint, checkpoint)
+        print(f"[fixed-alignment] {args.alignment_checkpoint}", flush=True)
+        return checkpoint
     if getattr(args, "reuse_alignment", False) and checkpoint.is_file():
         print(f"[reuse-alignment] using existing head: {checkpoint}", flush=True)
         return checkpoint
@@ -201,6 +210,9 @@ def configure(args, spec: dict, train: Path, validation: Path, test: Path, head:
     cfg.semi.labeled_count = args.labeled_count
     cfg.semi.labeled_indices = args.labeled_indices
     cfg.semi.labeled_batch_probability = args.labeled_batch_probability
+    cfg.model.freeze.mask_decoder = not args.train_mask_decoder
+    cfg.opt.decoder_learning_rate = args.decoder_learning_rate
+    cfg.verify_decoder_update = args.verify_decoder_update
     cfg.teacher_weight = 0.0 if fully_supervised else args.teacher_weight
     cfg.anchor_weight, cfg.contrast_weight, cfg.supervised_weight = (
         args.anchor_weight, args.contrast_weight, args.supervised_weight
@@ -320,6 +332,12 @@ def parse_args() -> argparse.Namespace:
         help="Weight for GT mask focal+dice loss on labeled samples.",
     )
     parser.add_argument("--learning-rate", type=float, default=1e-4)
+    parser.add_argument("--train-mask-decoder", action="store_true",
+                        help="Unfreeze SAM2 Mask Decoder after LoRA initialization.")
+    parser.add_argument("--decoder-learning-rate", type=float, default=None)
+    parser.add_argument("--verify-decoder-update", action="store_true")
+    parser.add_argument("--alignment-checkpoint", type=Path,
+                        help="Reuse a fixed IFP alignment head without retraining it.")
     parser.add_argument("--warmup-steps", type=int, default=250)
     parser.add_argument("--unsupervised-rampup-epochs", type=int, default=3)
     parser.add_argument("--fallback-confidence-threshold", type=float, default=None)
@@ -351,6 +369,10 @@ def parse_args() -> argparse.Namespace:
 
 if __name__ == "__main__":
     args = parse_args()
+    if args.train_mask_decoder and args.decoder_learning_rate is None:
+        args.decoder_learning_rate = args.learning_rate * 0.1
+    if args.decoder_learning_rate is not None and args.decoder_learning_rate <= 0:
+        raise ValueError("--decoder-learning-rate must be positive")
     spec = SPECS[args.dataset]
     # Set this before starting the projection-head subprocess so it and the
     # subsequent SAM2 process stay on the same requested physical GPU.

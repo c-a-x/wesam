@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 import cv2
+import numpy as np
 import segmentation_models_pytorch as smp
 import torch
 from PIL import Image
@@ -18,12 +19,17 @@ from datasets.ISIC import ISICDataset
 from datasets.tools import ResizeAndPad
 from ifp_alignment import build_prompt_generator
 from model import Model
+from run_medical_manifest import SPECS as MEDICAL_SPECS
 from utils.eval_utils import AverageMeter, combine_instance_masks, remove_padding
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 IFP_ROOT = PROJECT_ROOT / "assets"
 SPECS = {
+    "busi": MEDICAL_SPECS["busi"],
+    "acdc-lv": MEDICAL_SPECS["acdc-lv"],
+    "acdc-myo": MEDICAL_SPECS["acdc-myo"],
+    "acdc-rv": MEDICAL_SPECS["acdc-rv"],
     "isic": {
         "config_name": "ISIC",
         "root": PROJECT_ROOT / "Data/ISIC2018",
@@ -35,6 +41,7 @@ SPECS = {
         "prompts": [
             "a colonoscopy image of a polyp",
             "an endoscopic view showing a colorectal polyp",
+            "a gastrointestinal endoscopy image with a visible polyp",
         ],
     },
     "polyp": {
@@ -116,6 +123,28 @@ def recorded_test_metric(metrics_path: Path) -> tuple[float, float] | None:
     return None
 
 
+def mask_metrics(prediction: torch.Tensor, target: torch.Tensor) -> dict:
+    batch_stats = smp.metrics.get_stats(
+        prediction.int(), target.int(), mode="binary", threshold=0.5
+    )
+    foreground = int(target.sum().item())
+    intersection = int(((prediction > 0) & (target > 0)).sum().item())
+    return {
+        "IoU": float(smp.metrics.iou_score(*batch_stats, reduction="micro-imagewise")),
+        "F1": float(smp.metrics.f1_score(*batch_stats, reduction="micro-imagewise")),
+        "recall": intersection / foreground if foreground else None,
+        "empty_pred": not bool(prediction.any().item()),
+    }
+
+
+def load_original_target(path: Path, shape: tuple[int, int]) -> torch.Tensor:
+    with Image.open(path) as image:
+        target = np.array(image.convert("L")) > 127
+    if target.shape != shape:
+        raise ValueError(f"Original GT shape {target.shape} != prediction shape {shape}: {path}")
+    return torch.from_numpy(target).unsqueeze(0)
+
+
 def export(args: argparse.Namespace) -> None:
     experiment_dir = args.experiment_dir.resolve()
     root_dir = args.root_dir.resolve() if args.root_dir else None
@@ -172,11 +201,17 @@ def export(args: argparse.Namespace) -> None:
     ious, f1_scores = AverageMeter(), AverageMeter()
     image_ious: list[float] = []
     image_f1s: list[float] = []
+    image_recalls: list[float] = []
+    empty_pred_count = 0
+    # The loader is sequential, so use manifest row order rather than basenames
+    # (different subdirectories can contain the same basename).
+    gt_paths = iter(Path(dataset.root_dir) / label for label in dataset.label_list)
 
     with per_image_path.open("w", newline="", encoding="utf-8") as handle, torch.no_grad():
         writer = csv.DictWriter(
             handle,
-            fieldnames=("image", "IoU", "F1", "prediction"),
+            fieldnames=("image", "IoU", "F1", "Dice", "recall", "empty_pred",
+                        "metrics_resolution", "ground_truth", "prediction"),
         )
         writer.writeheader()
         for names, paddings, original_images, images, gt_masks in dataloader:
@@ -190,30 +225,40 @@ def export(args: argparse.Namespace) -> None:
             for name, padding, original_image, pred_mask, gt_mask in zip(
                 names, paddings, original_images, pred_masks, gt_masks
             ):
-                target = combine_instance_masks(gt_mask).to(device)
+                gt_path = next(gt_paths).resolve()
                 # SAM2 returns raw mask logits. Convert them explicitly so
                 # the saved mask and its metrics use the same decision rule.
                 prediction = (pred_mask >= args.logit_threshold).int()
-                batch_stats = smp.metrics.get_stats(
-                    prediction, target.int(), mode="binary", threshold=0.5
-                )
-                image_iou = float(smp.metrics.iou_score(*batch_stats, reduction="micro-imagewise"))
-                image_f1 = float(smp.metrics.f1_score(*batch_stats, reduction="micro-imagewise"))
+                mask = remove_padding(prediction.squeeze(0).cpu(), padding).numpy().astype("uint8")
+                height, width = original_image.shape[:2]
+                mask = cv2.resize(mask, (width, height), interpolation=cv2.INTER_NEAREST) * 255
+                if args.metrics_resolution == "original":
+                    target = load_original_target(gt_path, (height, width))
+                    metrics = mask_metrics(torch.from_numpy(mask > 127).unsqueeze(0), target)
+                else:
+                    target = combine_instance_masks(gt_mask).to(device)
+                    metrics = mask_metrics(prediction, target)
+                image_iou, image_f1 = metrics["IoU"], metrics["F1"]
                 # Each prediction is scored independently, so no batch-size weighting applies.
                 ious.update(image_iou, 1)
                 f1_scores.update(image_f1, 1)
                 image_ious.append(image_iou)
                 image_f1s.append(image_f1)
+                if metrics["recall"] is not None:
+                    image_recalls.append(metrics["recall"])
+                empty_pred_count += int(metrics["empty_pred"])
 
-                mask = remove_padding(prediction.squeeze(0).cpu(), padding).numpy().astype("uint8")
-                height, width = original_image.shape[:2]
-                mask = cv2.resize(mask, (width, height), interpolation=cv2.INTER_NEAREST) * 255
                 prediction_path = output_dir / f"{name}.png"
                 Image.fromarray(mask).save(prediction_path)
                 writer.writerow({
                     "image": name,
                     "IoU": f"{image_iou:.6f}",
                     "F1": f"{image_f1:.6f}",
+                    "Dice": f"{image_f1:.6f}",
+                    "recall": f'{metrics["recall"]:.6f}' if metrics["recall"] is not None else "null",
+                    "empty_pred": metrics["empty_pred"],
+                    "metrics_resolution": args.metrics_resolution,
+                    "ground_truth": str(gt_path),
                     "prediction": str(prediction_path.relative_to(result_dir)),
                 })
 
@@ -228,6 +273,23 @@ def export(args: argparse.Namespace) -> None:
         "mask_logit_threshold": args.logit_threshold,
         "mask_binarization": f"mask_logits >= {args.logit_threshold}",
         "test_manifest": str(test_list),
+        "metrics_resolution": args.metrics_resolution,
+        "dataset_root": str(Path(dataset.root_dir).resolve()),
+        "ground_truth_paths": [
+            str((Path(dataset.root_dir) / label).resolve()) for label in dataset.label_list
+        ],
+        "ground_truth_binarization": (
+            'PIL convert("L") > 127' if args.metrics_resolution == "original"
+            else "combine_instance_masks after ResizeAndPad (legacy dataset decoding)"
+        ),
+        "prediction_restoration": "threshold logits, remove_padding, cv2.INTER_NEAREST to original image size",
+        "dice_definition": "foreground F1 (same as F1 column)",
+        "recall_empty_gt_policy": "null; excluded from mean recall",
+        "recall_valid_count": len(image_recalls),
+        "recall_empty_gt_count": len(dataset) - len(image_recalls),
+        "mean_recall": round(sum(image_recalls) / len(image_recalls), 6) if image_recalls else None,
+        "empty_pred_count": empty_pred_count,
+        "empty_pred_fraction": empty_pred_count / len(dataset),
         "num_images": len(dataset),
         "reported_mean_iou": round(float(ious.avg), 6),
         "reported_mean_f1": round(float(f1_scores.avg), 6),
@@ -237,7 +299,7 @@ def export(args: argparse.Namespace) -> None:
             {"mean_iou": recorded[0], "mean_f1": recorded[1]} if recorded else None
         ),
     }
-    if recorded:
+    if recorded and args.metrics_resolution == "model":
         summary["matches_recorded_final_test"] = (
             abs(summary["reported_mean_iou"] - recorded[0]) < 5e-4
             and abs(summary["reported_mean_f1"] - recorded[1]) < 5e-4
@@ -257,6 +319,10 @@ def parse_args() -> argparse.Namespace:
                         help="Manifest to evaluate instead of <experiment-dir>/lists/test.csv.")
     parser.add_argument("--result-dir", type=Path,
                         help="Directory for pred_masks and per-test metrics.")
+    parser.add_argument(
+        "--metrics-resolution", choices=("model", "original"), default="model",
+        help="Score on the legacy padded model grid or restored original image grid.",
+    )
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument(

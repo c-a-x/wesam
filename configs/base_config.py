@@ -53,6 +53,7 @@ base_config = {
     },
     "opt": {
         "learning_rate": 1e-4,
+        "decoder_learning_rate": None,
         "weight_decay": 1e-4,
         "decay_factor": 10,
         "steps": [60000, 86666],
