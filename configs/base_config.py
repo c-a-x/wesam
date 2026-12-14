@@ -1,6 +1,9 @@
 base_config = {
     # Wave 5 EchoTrain semi-supervised engine upgrades (all default False).
     "soft_tta_teacher": False,
+    # Wave 7 dual-quality TTA gate; 0.0 disables each criterion.
+    "soft_tta_min_pred_iou": 0.0,
+    "soft_tta_min_view_iou": 0.0,
     "enable_scale_copypaste": False,
     "enable_geom_aug": False,
     # Module ②: train only the SAM2 IoU-prediction head (iou_token +

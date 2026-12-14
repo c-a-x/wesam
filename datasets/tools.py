@@ -117,6 +117,12 @@ def soft_transform(
     weak = geom_weak_transforms if enable_geom_aug else weak_transforms
     weak_transformed = weak(
         image=image, bboxes=bboxes, masks=masks, category_ids=categories)
+    if enable_geom_aug and len(bboxes) > 0 and len(weak_transformed["bboxes"]) == 0:
+        # Affine can push a tiny edge lesion outside the frame, which drops its
+        # box and would crash the downstream np.stack(bboxes). Fall back to the
+        # plain flip-only weak view for this sample.
+        weak_transformed = weak_transforms(
+            image=image, bboxes=bboxes, masks=masks, category_ids=categories)
     image_weak = weak_transformed["image"]
     bboxes_weak = weak_transformed["bboxes"]
     masks_weak = weak_transformed["masks"]
@@ -133,6 +139,10 @@ def soft_transform_all(
     weak = geom_weak_transforms if enable_geom_aug else weak_transforms
     weak_transformed = weak(
         image=image, bboxes=bboxes, masks=masks, category_ids=categories, keypoints=points)
+    if enable_geom_aug and len(bboxes) > 0 and len(weak_transformed["bboxes"]) == 0:
+        weak_transformed = weak_transforms(
+            image=image, bboxes=bboxes, masks=masks, category_ids=categories,
+            keypoints=points)
     image_weak = weak_transformed["image"]
     bboxes_weak = weak_transformed["bboxes"]
     masks_weak = weak_transformed["masks"]

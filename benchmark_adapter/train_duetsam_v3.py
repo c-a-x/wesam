@@ -18,11 +18,11 @@ import sys
 import time
 from pathlib import Path
 
-# Works both from the lab benchmark harness
-# (``YBC/experiments/semi_supervised/duetsam_adapter``) and from this in-repo copy
-# (``DuetSAM/benchmark_adapter``).
-_HERE = Path(__file__).resolve()
-YBC_ROOT = _HERE.parents[3] if (_HERE.parents[3] / "DuetSAM").is_dir() else _HERE.parents[1]
+_here = Path(__file__).resolve()
+# Locate the YBC root by walking up to the directory that contains DuetSAM/.
+# This keeps the adapter working both from experiments/... and from
+# DuetSAM/benchmark_adapter/ after the repository copy.
+YBC_ROOT = next((p for p in _here.parents if (p / "DuetSAM").is_dir()), _here.parents[3])
 DUETSAM_ROOT = YBC_ROOT / "DuetSAM"
 DEFAULT_DATA_ROOT = YBC_ROOT / "experiments" / "semi_supervised" / "benchmark" / "data_v3"
 
@@ -98,6 +98,40 @@ def parse_args() -> argparse.Namespace:
     # Optional decoder ablation: keep SAM2's mask decoder trainable.
     parser.add_argument("--train_mask_decoder", action="store_true")
     parser.add_argument("--decoder_lr", type=float, default=None)
+    # Optional train-time prompt corruption (student branch only; the EMA
+    # teacher regenerates its own clean top-1 point when iterative pseudo
+    # labels are enabled). Defaults keep the original behaviour.
+    parser.add_argument("--train_prompt_dropout", type=float, default=0.0,
+                        help="Probability of dropping the student point prompt during training.")
+    parser.add_argument("--train_point_jitter_pixels", type=float, default=0.0,
+                        help="Uniform jitter (pixels) applied to student point prompts during training.")
+    # Optional Wave 3B switches: learning-rate schedule and a signed dense mask
+    # prompt attached to the prompt dict. Every default below keeps the
+    # original behaviour byte-for-byte.
+    parser.add_argument("--lr_schedule", choices=("step", "cosine"), default="step")
+    parser.add_argument("--use_dense_mask_prompt", action="store_true")
+    parser.add_argument("--dense_mask_form", default="q75_2",
+                        choices=("q75_2", "z1", "z2", "minmax2"))
+    parser.add_argument("--train_mask_downscaling", action="store_true")
+    parser.add_argument("--train_dense_mask_dropout", type=float, default=0.0)
+    parser.add_argument("--train_dense_mask_noise_std", type=float, default=0.0)
+    # Wave 4: pure dense prompt (no point anywhere), dense-map resolution and
+    # patch-level structured noise. Defaults keep the original behaviour.
+    parser.add_argument("--pure_dense_prompt", action="store_true")
+    parser.add_argument("--dense_dino_resize", default="",
+                        help='"512", "768", "1024" or "512+768"; empty keeps the base resize.')
+    parser.add_argument("--train_dense_structured_noise", action="store_true")
+    # Wave 5: EchoTrain semi-supervised engine upgrades (all default False).
+    parser.add_argument("--labeled_batch_probability", type=float, default=0.7)
+    parser.add_argument("--unsupervised_rampup_epochs", type=int, default=1)
+    parser.add_argument("--enable_geom_aug", action="store_true")
+    parser.add_argument("--enable_scale_copypaste", action="store_true")
+    parser.add_argument("--soft_tta_teacher", action="store_true")
+    parser.add_argument("--soft_tta_min_pred_iou", type=float, default=0.0)
+    parser.add_argument("--soft_tta_min_view_iou", type=float, default=0.0)
+    # Module ②: multimask IoU-head calibration (default off).
+    parser.add_argument("--train_multimask_iou", action="store_true")
+    parser.add_argument("--multimask_iou_weight", type=float, default=0.5)
     # Internal worker flags used for the OOM fallback retry.
     parser.add_argument("--_worker_batch", type=int, default=None, help=argparse.SUPPRESS)
     parser.add_argument("--_worker_alignment", type=Path, default=None, help=argparse.SUPPRESS)
@@ -245,7 +279,7 @@ def configure(group: str, args: argparse.Namespace, train_csv: Path, val_csv: Pa
     cfg.semi.labeled_count = len(labeled_indices)
     cfg.semi.labeled_indices = labeled_indices
     cfg.semi.seed = args.seed
-    cfg.semi.labeled_batch_probability = 0.7
+    cfg.semi.labeled_batch_probability = args.labeled_batch_probability
 
     cfg.opt.learning_rate = args.lr
     cfg.opt.warmup_steps = args.warmup_steps
@@ -259,7 +293,14 @@ def configure(group: str, args: argparse.Namespace, train_csv: Path, val_csv: Pa
     cfg.contrast_weight = 0.0
     cfg.supervised_weight = 1.0
     cfg.supervised_iou_weight = 0.0
-    cfg.unsupervised_rampup_epochs = 1
+    cfg.unsupervised_rampup_epochs = args.unsupervised_rampup_epochs
+    cfg.enable_geom_aug = args.enable_geom_aug
+    cfg.enable_scale_copypaste = args.enable_scale_copypaste
+    cfg.soft_tta_teacher = args.soft_tta_teacher
+    cfg.soft_tta_min_pred_iou = args.soft_tta_min_pred_iou
+    cfg.soft_tta_min_view_iou = args.soft_tta_min_view_iou
+    cfg.train_multimask_iou = args.train_multimask_iou
+    cfg.multimask_iou_weight = args.multimask_iou_weight
     cfg.ifp_consistency_weight = 0.0
     cfg.verify_decoder_update = False
 
@@ -276,8 +317,17 @@ def configure(group: str, args: argparse.Namespace, train_csv: Path, val_csv: Pa
     prompt.labeled_prompt_mode = "ifp"
     prompt.labeled_gt_prompt_probability = 0.0
     prompt.fallback_confidence_threshold = None
-    prompt.train_point_jitter_pixels = 0.0
-    prompt.train_prompt_dropout = 0.0
+    prompt.train_point_jitter_pixels = args.train_point_jitter_pixels
+    prompt.train_prompt_dropout = args.train_prompt_dropout
+    prompt.use_dense_mask_prompt = args.use_dense_mask_prompt
+    prompt.dense_mask_form = args.dense_mask_form
+    prompt.train_dense_mask_dropout = args.train_dense_mask_dropout
+    prompt.train_dense_mask_noise_std = args.train_dense_mask_noise_std
+    prompt.pure_dense_prompt = args.pure_dense_prompt
+    prompt.dense_dino_resize = args.dense_dino_resize
+    prompt.train_dense_structured_noise = args.train_dense_structured_noise
+    cfg.opt.lr_schedule = args.lr_schedule
+    cfg.model.train_mask_downscaling = args.train_mask_downscaling
 
     iterative = prompt.iterative_pseudo
     iterative.enabled = True
@@ -309,11 +359,17 @@ def export_checkpoint(out_dir: Path, group: str) -> Path:
 
 def train_alignment_head(args: argparse.Namespace, support: Path) -> tuple[Path, float]:
     align_dir = args.out / "ifp_alignment"
+    checkpoint = align_dir / "ifp_medical_foreground_best.pt"
+    if checkpoint.is_file():
+        elapsed = 0.0
+        print(
+            f"[duetsam-adapter] alignment checkpoint already exists, skipping: {checkpoint}",
+            flush=True,
+        )
+        return checkpoint, elapsed
     if align_dir.exists():
-        # Each (group, seed, budget) run trains its own head; never reuse one.
         shutil.rmtree(align_dir)
     align_dir.mkdir(parents=True)
-    checkpoint = align_dir / "ifp_medical_foreground_best.pt"
     cmd = [
         sys.executable, "-u", "-m", "ifp_alignment.train_medical",
         "--reference-root", str(support),
@@ -447,6 +503,19 @@ def main() -> None:
         "teacher_weight": args.teacher_weight,
         "anchor_soft_weight": args.anchor_soft_weight,
         "anchor_snapshot_epoch": args.anchor_snapshot_epoch,
+        "train_mask_decoder": bool(args.train_mask_decoder),
+        "decoder_lr": args.decoder_lr,
+        "train_prompt_dropout": args.train_prompt_dropout,
+        "train_point_jitter_pixels": args.train_point_jitter_pixels,
+        "lr_schedule": args.lr_schedule,
+        "use_dense_mask_prompt": bool(args.use_dense_mask_prompt),
+        "dense_mask_form": args.dense_mask_form,
+        "train_mask_downscaling": bool(args.train_mask_downscaling),
+        "train_dense_mask_dropout": args.train_dense_mask_dropout,
+        "train_dense_mask_noise_std": args.train_dense_mask_noise_std,
+        "pure_dense_prompt": bool(args.pure_dense_prompt),
+        "dense_dino_resize": args.dense_dino_resize,
+        "train_dense_structured_noise": bool(args.train_dense_structured_noise),
         "alignment_seconds": round(alignment_seconds, 2),
         "train_seconds": round(train_seconds, 2),
         "checkpoint": str(checkpoint),

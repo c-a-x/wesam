@@ -283,8 +283,11 @@ def _flip_prompts_horizontal(prompts, width: int):
         if p.get("in_mask") is not None:
             q["in_mask"] = torch.flip(p["in_mask"], [-1])
         if p.get("in_points") is not None:
+            # Horizontal flip must mirror x only; y must stay untouched.
             coords, labels = p["in_points"]
-            q["in_points"] = ((width - 1) - coords, labels)
+            coords_flip = coords.clone()
+            coords_flip[..., 0] = (width - 1) - coords_flip[..., 0]
+            q["in_points"] = (coords_flip, labels)
         if p.get("in_box") is not None:
             box = p["in_box"].clone()
             x0 = box[..., 0].clone()
@@ -361,6 +364,27 @@ def _copypaste_sample(
     return weak_mix, strong_mix, prompt, target_mix, weight_mix
 
 
+def _dual_quality_gate(P, orig_p, hf_p, mean_pred_iou: float,
+                       min_pred_iou: float, min_view_iou: float):
+    """Dual-quality TTA gate: probability peak, foreground share, predicted IoU
+    and cross-view mask agreement. Returns ``(keep, view_iou)``.
+    """
+    orig_bin = (orig_p > 0.5).float()
+    hf_bin = (hf_p > 0.5).float()
+    inter = (orig_bin * hf_bin).sum()
+    union = (orig_bin + hf_bin - orig_bin * hf_bin).sum()
+    view_iou = float(inter / (union + 1e-7)) if float(union) > 0 else 0.0
+    if float(P.max().item()) < 0.5:
+        return False, view_iou
+    if float((P > 0.5).float().mean().item()) > 0.7:
+        return False, view_iou
+    if min_pred_iou > 0 and mean_pred_iou < min_pred_iou:
+        return False, view_iou
+    if min_view_iou > 0 and view_iou < min_view_iou:
+        return False, view_iou
+    return True, view_iou
+
+
 def train_sam(
     cfg: Box,
     fabric: L.Fabric,
@@ -394,6 +418,9 @@ def train_sam(
     soft_tta_enabled = bool(getattr(cfg, "soft_tta_teacher", False))
     copypaste_enabled = bool(getattr(cfg, "enable_scale_copypaste", False))
     copypaste_prob = float(getattr(cfg, "copypaste_prob", 0.5) or 0.5)
+    # Wave 7: dual-quality TTA gate (0.0 disables each criterion).
+    soft_tta_min_pred_iou = float(getattr(cfg, "soft_tta_min_pred_iou", 0.0) or 0.0)
+    soft_tta_min_view_iou = float(getattr(cfg, "soft_tta_min_view_iou", 0.0) or 0.0)
     wbce = _WeightedBCE().to(fabric.device) if soft_tta_enabled else None
     wdice = _WeightedSoftDice().to(fabric.device) if soft_tta_enabled else None
     labeled_cache = _LabeledForegroundCache() if copypaste_enabled else None
@@ -440,6 +467,9 @@ def train_sam(
             data_time.update(time.time() - end)
             images_weak, images_strong, bboxes, gt_masks, has_gts = data
             batch_size = images_weak.size(0)
+            # Wave 7: per-batch gate counter, incremented during the TTA pass and
+            # reported by the existing Gated Pseudo meter.
+            gated_count = 0
             num_insts = sum(len(gt_mask) for gt_mask in gt_masks)
             if num_insts > cfg.max_nums:
                 print(num_insts)
@@ -529,12 +559,12 @@ def train_sam(
                             # maps every point x to (W - 1 - x); otherwise a
                             # laterally offset polyp keeps a point that now
                             # lands on background and the teacher collapses.
-                            _, orig_logits, _, _ = teacher_model(images_weak, clean_prompts)
+                            _, orig_logits, orig_ious, _ = teacher_model(images_weak, clean_prompts)
                             hflip_imgs = torch.flip(images_weak, [-1])
                             hflip_prompts = _flip_prompts_horizontal(
                                 clean_prompts, images_weak.shape[-1]
                             )
-                            _, hflip_logits, _, _ = teacher_model(hflip_imgs, hflip_prompts)
+                            _, hflip_logits, hflip_ious, _ = teacher_model(hflip_imgs, hflip_prompts)
                             soft_masks = []
                             soft_probs = []
                             soft_weights = []
@@ -545,6 +575,22 @@ def train_sam(
                                 )
                                 P = 0.5 * (orig_p + hf_p)
                                 W = (2.0 * (P - 0.5).abs()).clamp(0.0, 1.0)
+                                mean_pred_iou = 0.5 * (
+                                    float(orig_ious[i].reshape(-1)[0].item())
+                                    + float(hflip_ious[i].reshape(-1)[0].item())
+                                )
+                                keep, view_iou = _dual_quality_gate(
+                                    P, orig_p, hf_p, mean_pred_iou,
+                                    soft_tta_min_pred_iou, soft_tta_min_view_iou,
+                                )
+                                if not keep:
+                                    # Gated samples must skip pseudo supervision AND
+                                    # Copy-Paste in the same step.
+                                    gated_count += 1
+                                    soft_probs.append(None)
+                                    soft_weights.append(None)
+                                    soft_masks.append(None)
+                                    continue
                                 soft_probs.append(P)
                                 soft_weights.append(W)
                                 soft_masks.append((P > 0.5).float())
@@ -706,7 +752,6 @@ def train_sam(
             mm_weight = float(getattr(cfg, "multimask_iou_weight", 0.5) or 0.0)
             unlabeled_count = 0
             pseudo_count = 0
-            gated_count = 0
             unlabeled_indices = []
             agreement_gate = float(
                 getattr(
