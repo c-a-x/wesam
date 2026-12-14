@@ -91,6 +91,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--alignment_epochs", type=int, default=1)
     # Anchor soft-reference pilot: freeze the student after the given epoch and
     # constrain the unlabeled branch with its stop-grad probability maps.
+    parser.add_argument("--teacher_weight", type=float, default=0.1,
+                        help="Weight of the EMA-teacher pseudo-label loss; 0 disables semi-supervision.")
     parser.add_argument("--anchor_soft_weight", type=float, default=0.0)
     parser.add_argument("--anchor_snapshot_epoch", type=int, default=1)
     # Optional decoder ablation: keep SAM2's mask decoder trainable.
@@ -250,7 +252,7 @@ def configure(group: str, args: argparse.Namespace, train_csv: Path, val_csv: Pa
     cfg.opt.decoder_learning_rate = args.decoder_lr
     cfg.model.freeze.mask_decoder = not args.train_mask_decoder
 
-    cfg.teacher_weight = 0.1
+    cfg.teacher_weight = args.teacher_weight
     cfg.anchor_weight = 0.0
     cfg.anchor_soft_weight = args.anchor_soft_weight
     cfg.anchor_snapshot_epoch = args.anchor_snapshot_epoch
@@ -442,6 +444,7 @@ def main() -> None:
         "alignment_checkpoint_exists": alignment_checkpoint.is_file(),
         "alignment_reused": False,
         "alignment_epochs": args.alignment_epochs,
+        "teacher_weight": args.teacher_weight,
         "anchor_soft_weight": args.anchor_soft_weight,
         "anchor_snapshot_epoch": args.anchor_snapshot_epoch,
         "alignment_seconds": round(alignment_seconds, 2),

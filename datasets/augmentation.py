@@ -14,6 +14,24 @@ weak_transforms = A.Compose(
     # keypoint_params=A.KeypointParams(format='xy')
 )
 
+# Optional geometric weak view (``--enable_geom_aug``). Image, boxes and masks
+# go through the same Compose, so the weak view and its GT stay aligned; the
+# strong view only adds photometric corruption on top of this geometry.
+geom_weak_transforms = A.Compose(
+    [
+        A.HorizontalFlip(),
+        A.VerticalFlip(),
+        A.RandomRotate90(p=0.5),
+        A.Affine(
+            scale=(0.85, 1.15),
+            translate_percent=(-0.05, 0.05),
+            rotate=(-20, 20),
+            p=0.5,
+        ),
+    ],
+    bbox_params=A.BboxParams(format="pascal_voc", label_fields=["category_ids"]),
+)
+
 strong_transforms = A.Compose(
     [
         A.Posterize(),

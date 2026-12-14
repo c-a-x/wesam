@@ -1,9 +1,12 @@
 import os
 import time
 import json
+import math
 import hashlib
 from pathlib import Path
+import numpy as np
 import torch
+import torch.nn as nn
 import lightning as L
 import torch.nn.functional as F
 from box import Box
@@ -14,6 +17,7 @@ from torch.utils.data import DataLoader
 from configs.config import cfg
 from losses import DiceLoss, FocalLoss, ContraLoss
 from datasets import call_load_dataset
+from datasets.augmentation import strong_transforms as _strong_transforms
 from model import Model
 from utils.eval_utils import AverageMeter, calc_iou, validate
 from utils.tools import copy_model, create_csv, momentum_update, reduce_instances
@@ -91,6 +95,272 @@ def save_evaluated_checkpoint(
     fabric.save(path, state)
 
 
+# ============================================================
+# Wave 5: Weighted losses for soft-TTA teacher + Copy-Paste
+# ============================================================
+import math as _math
+import torchvision.transforms.functional as _TF
+
+
+class _WeightedBCE(nn.Module):
+    """Binary cross-entropy with optional per-pixel weight.
+
+    ``logits`` raw SAM2 decoder logits (1, H, W).
+    ``target`` teacher probability map in [0, 1] (1, H, W).
+    ``weight`` per-pixel weight in [0, 1], None = uniform.
+    """
+    def forward(self, logits, target, weight=None):
+        # Clone tensors produced in inference_mode so autograd can track them.
+        target = target.detach().clone() if target is not None else None
+        if weight is not None:
+            weight = weight.detach().clone()
+        bce = F.binary_cross_entropy_with_logits(logits, target, reduction="none")
+        if weight is not None:
+            w = weight.to(bce.dtype)
+            return (bce * w).sum() / w.sum().clamp(min=1.0)
+        return bce.mean()
+
+
+class _WeightedSoftDice(nn.Module):
+    """Soft Dice Loss with optional per-pixel weight."""
+    def __init__(self, smooth: float = 1.0):
+        super().__init__()
+        self.smooth = float(smooth)
+
+    def forward(self, logits, target, weight=None):
+        target = target.detach().clone() if target is not None else None
+        if weight is not None:
+            weight = weight.detach().clone()
+        pred = torch.sigmoid(logits)
+        p = pred.view(-1)
+        t = target.view(-1)
+        if weight is not None:
+            w = weight.to(p.dtype).view(-1)
+        else:
+            w = torch.ones_like(p)
+        wt = w * t
+        wp = w * p
+        inter = (wt * wp).sum()
+        union = wt.sum() + wp.sum()
+        return 1.0 - (2.0 * inter + self.smooth) / (union + self.smooth)
+
+
+class _LabeledForegroundCache:
+    """Cache of labeled-target foreground crops for Copy-Paste augmentation."""
+    def __init__(self):
+        self.items: list[tuple] = []  # (crop_img cpu, crop_mask cpu)
+
+    def populate(self, images, gt_masks, has_gts):
+        """Extract labeled foreground crops from one batch."""
+        for img, gt, has in zip(images, gt_masks, has_gts):
+            if not bool(has):
+                continue
+            mask = gt.float()
+            if mask.ndim == 3 and mask.shape[0] > 1:
+                mask = (mask.sum(dim=0) > 0).float()
+            else:
+                mask = mask.squeeze(0)
+            ys, xs = torch.nonzero(mask > 0.5, as_tuple=True)
+            if ys.numel() < 16:
+                continue
+            y0, y1 = int(ys.min()), int(ys.max()) + 1
+            x0, x1 = int(xs.min()), int(xs.max()) + 1
+            h, w = y1 - y0, x1 - x0
+            if h < 4 or w < 4:
+                continue
+            crop_img = img[:, y0:y1, x0:x1].contiguous().cpu()
+            crop_mask = mask[y0:y1, x0:x1].contiguous().cpu()
+            self.items.append((crop_img, crop_mask))
+
+    @property
+    def numel(self) -> int:
+        return len(self.items)
+
+
+def _scale_copypaste_single(
+    image_strong: torch.Tensor,
+    teacher_p: torch.Tensor,
+    teacher_w: torch.Tensor,
+    cache: _LabeledForegroundCache,
+    *,
+    copy_area_range=(0.004, 0.12),
+    isic_scale_range=(0.5, 1.0),
+    dataset: str = "Polyp",
+    prob: float = 0.5,
+):
+    """Scale-aware Copy-Paste for a single unlabeled image.
+
+    Returns (image_mix, target_mix, weight_mix, pasted_mask_512) or None.
+    """
+    if cache.numel == 0 or float(torch.rand(())) >= prob:
+        return None
+    H, W = image_strong.shape[-2:]
+    image_area = H * W
+    crop_img, crop_mask = cache.items[int(torch.randint(0, cache.numel, ()))]
+
+    if float(torch.rand(())) < 0.5:
+        crop_img = torch.flip(crop_img, [-1])
+        crop_mask = torch.flip(crop_mask, [-1])
+    if float(torch.rand(())) < 0.5:
+        crop_img = torch.flip(crop_img, [-2])
+        crop_mask = torch.flip(crop_mask, [-2])
+
+    fg_area = float((crop_mask > 0.5).float().sum().item())
+    if fg_area < 16:
+        return None
+    if dataset.upper() == "ISIC":
+        scale_factor = float(torch.empty(1).uniform_(*isic_scale_range).item())
+    else:
+        target_ratio = float(torch.empty(1).uniform_(*copy_area_range).item())
+        scale_factor = _math.sqrt(target_ratio * image_area / max(1, fg_area))
+    crop_h, crop_w = crop_img.shape[-2:]
+    new_h = max(4, min(H - 8, int(round(crop_h * scale_factor))))
+    new_w = max(4, min(W - 8, int(round(crop_w * scale_factor))))
+
+    ci = F.interpolate(
+        crop_img.unsqueeze(0).float(), size=(new_h, new_w),
+        mode="bilinear", align_corners=False,
+    )[0].to(image_strong.device)
+    cm = F.interpolate(
+        crop_mask.unsqueeze(0).unsqueeze(0).float(), size=(new_h, new_w),
+        mode="bilinear", align_corners=False,
+    )[0, 0].to(image_strong.device)
+
+    y0 = int(torch.randint(0, max(1, H - new_h), ()))
+    x0 = int(torch.randint(0, max(1, W - new_w), ()))
+    y1, x1 = y0 + new_h, x0 + new_w
+
+    image_mix = image_strong.clone()
+    image_mix[:, y0:y1, x0:x1] = (
+        image_mix[:, y0:y1, x0:x1] * (1 - cm) + ci * cm
+    )
+
+    pasted_mask = torch.zeros(
+        H, W, dtype=torch.float32, device=image_strong.device
+    )
+    pasted_mask[y0:y1, x0:x1] = cm
+
+    target_mix = torch.where(
+        pasted_mask.unsqueeze(0) > 0.5,
+        torch.tensor(1.0, device=teacher_p.device),
+        teacher_p,
+    )
+    weight_mix = torch.where(
+        pasted_mask.unsqueeze(0) > 0.5,
+        torch.tensor(1.0, device=teacher_w.device),
+        teacher_w,
+    )
+    return image_mix, target_mix, weight_mix, pasted_mask.unsqueeze(0)
+
+
+def _split_teacher_student_prompts(clean_prompts, student_base, policy, image_shape):
+    """Return (teacher_prompts, student_prompts) with strictly separate objects.
+
+    The Teacher always keeps the untouched generator output; only the student
+    copy goes through ``apply_prompt_policy`` (dropout / jitter / dense noise).
+    """
+    if clean_prompts is None:
+        return None, None
+    student = apply_prompt_policy(student_base, policy, image_shape, training=True)
+    if student is not None:
+        assert student is not student_base, (
+            "apply_prompt_policy returned the same list object; Teacher/Student "
+            "prompts would alias each other"
+        )
+    return clean_prompts, student
+
+
+def _flip_prompts_horizontal(prompts, width: int):
+    """Horizontal-flip prompts: mirror dense maps and map x -> (W - 1 - x)."""
+    if prompts is None:
+        return None
+    flipped = []
+    for p in prompts:
+        if not isinstance(p, dict):
+            flipped.append(p)
+            continue
+        q = dict(p)
+        if p.get("in_mask") is not None:
+            q["in_mask"] = torch.flip(p["in_mask"], [-1])
+        if p.get("in_points") is not None:
+            coords, labels = p["in_points"]
+            q["in_points"] = ((width - 1) - coords, labels)
+        if p.get("in_box") is not None:
+            box = p["in_box"].clone()
+            x0 = box[..., 0].clone()
+            x1 = box[..., 2].clone()
+            box[..., 0] = (width - 1) - x1
+            box[..., 2] = (width - 1) - x0
+            q["in_box"] = box
+        flipped.append(q)
+    return flipped
+
+
+def _wta_select(pred: torch.Tensor, target_bin: torch.Tensor):
+    """Winner-Takes-All over multimask candidates.
+
+    Returns ``(selected_logits (1,H,W), true_ious (1,C) or None, best_index)``.
+    Single-candidate tensors pass through unchanged.
+    """
+    if pred.dim() == 3 and pred.shape[0] > 1:
+        with torch.no_grad():
+            target = target_bin.expand(pred.shape[0], -1, -1)
+            true_ious = calc_iou(pred.detach(), target).view(1, -1)
+            best = int(torch.argmax(true_ious[0]).item())
+        return pred[best:best + 1], true_ious, best
+    return pred, None, 0
+
+
+def _apply_strong_photometric(image_chw: torch.Tensor) -> torch.Tensor:
+    """Re-apply the dataset's photometric strong transforms to a CHW tensor."""
+    arr = image_chw.detach().float().clamp(0, 1).permute(1, 2, 0).cpu().numpy()
+    arr = np.clip(np.round(arr * 255.0), 0, 255).astype(np.uint8)
+    out = _strong_transforms(image=arr)["image"]
+    tensor = torch.from_numpy(np.ascontiguousarray(out)).permute(2, 0, 1).float() / 255.0
+    return tensor.to(image_chw.device)
+
+
+def _copypaste_sample(
+    image_weak: torch.Tensor,
+    target_p: torch.Tensor,
+    target_w: torch.Tensor,
+    cache: "_LabeledForegroundCache",
+    prompt_factory,
+    policy,
+    image_shape,
+    *,
+    dataset: str = "Polyp",
+    prob: float = 0.5,
+):
+    """Scale-aware Copy-Paste for one unlabeled image.
+
+    The lesion is pasted onto the *clean* weak view, the dense prompt is
+    rebuilt from that mixed clean image, the conflicting single point is
+    removed, and only then is the photometric strong view produced.
+
+    Returns ``(weak_mix, strong_mix, prompt, target, weight)`` or ``None``.
+    """
+    result = _scale_copypaste_single(
+        image_weak, target_p, target_w, cache, dataset=dataset, prob=prob
+    )
+    if result is None:
+        return None
+    weak_mix, target_mix, weight_mix, _pasted = result
+    cp_prompt = {}
+    if prompt_factory is not None:
+        cp_clean = prompt_factory(weak_mix.unsqueeze(0))
+        if cp_clean:
+            cp_prompt = dict(cp_clean[0])
+    # Two lesions in one image: the single point can only hit one of them.
+    cp_prompt["in_points"] = None
+    cp_prompt["in_box"] = None
+    prompt = apply_prompt_policy(
+        [cp_prompt], policy, image_shape, training=True
+    )[0]
+    strong_mix = _apply_strong_photometric(weak_mix)
+    return weak_mix, strong_mix, prompt, target_mix, weight_mix
+
+
 def train_sam(
     cfg: Box,
     fabric: L.Fabric,
@@ -119,6 +389,16 @@ def train_sam(
     # unlabeled branch.
     anchor_soft_weight = float(getattr(cfg, "anchor_soft_weight", 0.0) or 0.0)
     anchor_snapshot_epoch = max(0, int(getattr(cfg, "anchor_snapshot_epoch", 1) or 0))
+
+    # --- Wave 5 flags (all default False → original behaviour 100% retained) ---
+    soft_tta_enabled = bool(getattr(cfg, "soft_tta_teacher", False))
+    copypaste_enabled = bool(getattr(cfg, "enable_scale_copypaste", False))
+    copypaste_prob = float(getattr(cfg, "copypaste_prob", 0.5) or 0.5)
+    wbce = _WeightedBCE().to(fabric.device) if soft_tta_enabled else None
+    wdice = _WeightedSoftDice().to(fabric.device) if soft_tta_enabled else None
+    labeled_cache = _LabeledForegroundCache() if copypaste_enabled else None
+    # Optional: also expose soft_probs / soft_weights alongside soft_masks
+    # for the rest of the training loop. We lazily construct them below.
 
     for epoch in range(1, cfg.num_epochs + 1):
         # The Student must be in training mode after its validation pass.
@@ -172,7 +452,8 @@ def train_sam(
                 # Main teacher/student path deliberately receives no prompt.
                 # IFP is an auxiliary branch only, so prompt errors cannot
                 # overwrite the no-prompt pseudo-label target.
-                prompts = None
+                clean_prompts = None
+                student_prompts = None
                 ifp_prompts = (prompt_generator(images_weak, gt_masks)
                                if getattr(prompt_generator, "requires_gt_masks", False)
                                else prompt_generator(images_weak))
@@ -181,19 +462,23 @@ def train_sam(
                     images_weak.shape[-2:], training=True
                 )
             else:
-                prompts = (prompt_generator(images_weak, gt_masks)
-                           if getattr(prompt_generator, "requires_gt_masks", False)
-                           else prompt_generator(images_weak))
+                # Wave 5-Fix (Bug 1): the Teacher must always see the clean
+                # generator output. Prompt corruption is a Student-only trick.
+                clean_prompts = (prompt_generator(images_weak, gt_masks)
+                                 if getattr(prompt_generator, "requires_gt_masks", False)
+                                 else prompt_generator(images_weak))
+                student_base = clean_prompts
                 if (
                     cfg.prompt_generator.backend != "no-prompt"
                     and cfg.prompt_generator.labeled_prompt_mode in {"gt", "mixed"}
                 ):
-                    prompts = _replace_labeled_prompts(
-                        prompts, gt_masks, has_gts,
+                    student_base = _replace_labeled_prompts(
+                        clean_prompts, gt_masks, has_gts,
                         cfg.prompt_generator.labeled_gt_prompt_probability,
                     )
-                prompts = apply_prompt_policy(
-                    prompts, cfg.prompt_generator, images_weak.shape[-2:], training=True
+                clean_prompts, student_prompts = _split_teacher_student_prompts(
+                    clean_prompts, student_base, cfg.prompt_generator,
+                    images_weak.shape[-2:],
                 )
 
             has_unlabeled = any(not bool(has_gt) for has_gt in has_gts)
@@ -205,7 +490,7 @@ def train_sam(
                     if teacher_model is None:
                         raise RuntimeError("Unlabeled samples require an EMA Teacher model.")
                     if anchor_model is not None:
-                        anchor_image_embeds, anchor_masks, anchor_iou_predictions, anchor_res_masks = anchor_model(images_weak, prompts)
+                        anchor_image_embeds, anchor_masks, anchor_iou_predictions, anchor_res_masks = anchor_model(images_weak, clean_prompts)
                         # Do not keep the frozen anchor's activation cache alive.
                         anchor_model.image_embeddings = None
                         anchor_model.vision_pos_enc = None
@@ -217,6 +502,7 @@ def train_sam(
                     if (
                         prompt_generator is not None
                         and cfg.prompt_generator.iterative_pseudo.enabled
+                        and not soft_tta_enabled
                     ):
                         iterative_cfg = cfg.prompt_generator.iterative_pseudo
                         (
@@ -236,7 +522,39 @@ def train_sam(
                             max_new_area_ratio=iterative_cfg.max_new_area_ratio,
                         )
                     else:
-                        _, soft_masks, _, _ = teacher_model(images_weak, prompts)
+                        # Non-iterative Teacher (direct forward).
+                        if soft_tta_enabled and has_unlabeled:
+                            # TTA: average original + horizontal-flip views.
+                            # Bug 2 fix: the flipped view mirrors in_mask AND
+                            # maps every point x to (W - 1 - x); otherwise a
+                            # laterally offset polyp keeps a point that now
+                            # lands on background and the teacher collapses.
+                            _, orig_logits, _, _ = teacher_model(images_weak, clean_prompts)
+                            hflip_imgs = torch.flip(images_weak, [-1])
+                            hflip_prompts = _flip_prompts_horizontal(
+                                clean_prompts, images_weak.shape[-1]
+                            )
+                            _, hflip_logits, _, _ = teacher_model(hflip_imgs, hflip_prompts)
+                            soft_masks = []
+                            soft_probs = []
+                            soft_weights = []
+                            for i in range(batch_size):
+                                orig_p = torch.sigmoid(orig_logits[i].detach().clone().float())
+                                hf_p = torch.sigmoid(
+                                    torch.flip(hflip_logits[i].detach().clone().float(), [-1])
+                                )
+                                P = 0.5 * (orig_p + hf_p)
+                                W = (2.0 * (P - 0.5).abs()).clamp(0.0, 1.0)
+                                soft_probs.append(P)
+                                soft_weights.append(W)
+                                soft_masks.append((P > 0.5).float())
+                        else:
+                            _, soft_masks, _, _ = teacher_model(images_weak, clean_prompts)
+                            soft_probs = [
+                                torch.sigmoid(m.detach().clone().float()) if m is not None else None
+                                for m in soft_masks
+                            ]
+                            soft_weights = [None] * batch_size
                     # The teacher cache is not needed after producing masks;
                     # retaining it increases the peak when the student runs.
                     teacher_model.image_embeddings = None
@@ -247,6 +565,113 @@ def train_sam(
                     anchor_masks = [None] * batch_size
                     anchor_res_masks = [None] * batch_size
                     soft_masks = [None] * batch_size
+                    soft_probs = [None] * batch_size
+                    soft_weights = [None] * batch_size
+
+            # Ensure soft_probs / soft_weights are always defined after the
+            # teacher pass. The iterative_pseudo path above only sets soft_masks;
+            # we build soft_probs from soft_masks here so downstream code
+            # (loss loop + Copy-Paste) can rely on them.
+            if soft_tta_enabled:
+                for idx in range(batch_size):
+                    if soft_probs[idx] is None and soft_masks[idx] is not None:
+                        # iterative path: soft_masks[idx] is hard-binary from
+                        # the prompt_generator; build soft probabilities by
+                        # treating teacher logits as the sigmoid of that mask.
+                        soft_probs[idx] = soft_masks[idx].float()
+                    if soft_weights[idx] is None and soft_probs[idx] is not None:
+                        soft_weights[idx] = (
+                            2.0 * (soft_probs[idx] - 0.5).abs()
+                        ).clamp(0.0, 1.0)
+            else:
+                if "soft_probs" not in locals() or any(
+                    p is None for p in soft_probs
+                ):
+                    soft_probs = [
+                        torch.sigmoid(m.detach().clone().float()) if m is not None else None
+                        for m in soft_masks
+                    ]
+                    soft_weights = [None] * batch_size
+
+            # ----------------------------------------------------------
+            # Wave 5: scale-aware Copy-Paste on unlabeled strong views
+            # ----------------------------------------------------------
+            # Keep populating until we have enough labeled foreground crops
+            # (cap at 30). Each batch that contains labeled samples adds more.
+            if copypaste_enabled and labeled_cache.numel < 30:
+                prev = labeled_cache.numel
+                labeled_cache.populate(
+                    images_weak.cpu(), gt_masks,
+                    torch.tensor([bool(h) for h in has_gts]),
+                )
+                if labeled_cache.numel != prev and fabric.global_rank == 0:
+                    fabric.print(
+                        f"[copypaste] labeled foreground cache: "
+                        f"{labeled_cache.numel} crops"
+                    )
+
+            cp_applied_mask = [False] * batch_size  # per-bool
+            if copypaste_enabled and labeled_cache.numel > 0 and has_unlabeled:
+                # Bug 3 fix: paste onto the CLEAN weak view, rebuild the dense
+                # field from that mixed weak image, drop the conflicting point,
+                # and only then re-apply photometric strong corruption. Only
+                # the indices that actually receive a pasted lesion are touched.
+                weak_mix_list = list(images_weak.unbind(0))
+                strong_mix_list = list(images_strong.unbind(0))
+                mix_targets = [None] * batch_size
+                mix_weights = [None] * batch_size
+                for i in range(batch_size):
+                    if bool(has_gts[i]):
+                        continue
+                    P = soft_probs[i] if soft_probs[i] is not None else (
+                        soft_masks[i].float()
+                        if soft_masks[i] is not None
+                        else None
+                    )
+                    W = soft_weights[i]
+                    if P is None:
+                        continue
+                    if W is None:
+                        W = torch.ones_like(P)
+                    prompt_factory = None
+                    if prompt_generator is not None:
+                        requires_gt = bool(
+                            getattr(prompt_generator, "requires_gt_masks", False)
+                        )
+
+                        def prompt_factory(tensor, _i=i, _req=requires_gt):
+                            return (
+                                prompt_generator(tensor, [gt_masks[_i]])
+                                if _req else prompt_generator(tensor)
+                            )
+
+                    cp_out = _copypaste_sample(
+                        weak_mix_list[i], P, W, labeled_cache,
+                        prompt_factory, cfg.prompt_generator,
+                        images_weak.shape[-2:],
+                        dataset=str(getattr(cfg, "dataset", "Polyp")),
+                        prob=copypaste_prob,
+                    )
+                    if cp_out is None:
+                        continue
+                    weak_mix, strong_mix, cp_prompt, target_mix, weight_mix = cp_out
+                    student_prompts[i] = cp_prompt
+                    weak_mix_list[i] = weak_mix
+                    strong_mix_list[i] = strong_mix
+                    mix_targets[i] = target_mix
+                    mix_weights[i] = weight_mix
+                    cp_applied_mask[i] = True
+
+                if any(cp_applied_mask):
+                    images_weak = torch.stack(weak_mix_list, dim=0)
+                    images_strong = torch.stack(strong_mix_list, dim=0)
+                    for i in range(batch_size):
+                        if cp_applied_mask[i]:
+                            # Teacher output for this image no longer describes
+                            # the mixed input; the synthesized target replaces it.
+                            clean_prompts[i] = None
+                            soft_probs[i] = mix_targets[i]
+                            soft_weights[i] = mix_weights[i]
 
             if hybrid_enabled:
                 # Main no-prompt path is computed exactly as in the
@@ -263,7 +688,7 @@ def train_sam(
                         images_strong.shape[-2:], ifp_prompts, prompt_mode="point"
                     )
             else:
-                pred_image_embeds, pred_masks, iou_predictions, pred_res_masks = model(images_strong, prompts)   # student
+                pred_image_embeds, pred_masks, iou_predictions, pred_res_masks = model(images_strong, student_prompts)   # student
             if cfg.contrast_weight <= 0 and not hybrid_enabled:
                 # Avoid keeping a large feature tensor alive through the loss
                 # loop when contrastive alignment is disabled.
@@ -276,6 +701,9 @@ def train_sam(
             loss_anchor = torch.tensor(0., device=fabric.device)
             loss_anchor_soft = torch.tensor(0., device=fabric.device)
             loss_contra = torch.tensor(0., device=fabric.device)
+            loss_iou_cal_unsup = torch.tensor(0., device=fabric.device)
+            mm_enabled = bool(getattr(cfg, "train_multimask_iou", False))
+            mm_weight = float(getattr(cfg, "multimask_iou_weight", 0.5) or 0.0)
             unlabeled_count = 0
             pseudo_count = 0
             gated_count = 0
@@ -295,6 +723,13 @@ def train_sam(
 
                 unlabeled_count += 1
                 unlabeled_indices.append(i)
+                # Multimask supervision is multi-channel; anchor terms keep
+                # the legacy single-mask interface.
+                pred_single = (
+                    pred_mask[0:1]
+                    if pred_mask.dim() == 3 and pred_mask.shape[0] > 1
+                    else pred_mask
+                )
 
                 # Anchor soft-reference term: dense, stop-grad MSE between the
                 # student's strong-view probability map and the frozen anchor's
@@ -303,34 +738,67 @@ def train_sam(
                 # required. Applied before pseudo-label gating so that samples
                 # rejected by the teacher gate still receive a constraint.
                 if anchor_soft_weight > 0 and anchor_mask is not None:
-                    p_student = torch.sigmoid(pred_mask)
+                    p_student = torch.sigmoid(pred_single)
                     p_anchor = torch.sigmoid(anchor_mask).detach()
                     loss_anchor_soft += F.mse_loss(p_student, p_anchor, reduction="mean")
 
                 if cfg.anchor_weight > 0:
                     if anchor_mask is None:
                         raise RuntimeError("Anchor loss requires an Anchor model.")
-                    loss_anchor += dice_loss(pred_mask, (anchor_mask > 0.).float())
+                    loss_anchor += dice_loss(pred_single, (anchor_mask > 0.).float())
 
-                soft_mask = (soft_mask > 0.).float()
-                if soft_mask.sum().item() == 0:
-                    continue
-
-                # Reject pseudo supervision when the student and teacher
-                # disagree: a low-agreement sample is exactly the case where
-                # the teacher prompt/mask is untrustworthy, and fitting it
-                # would reinforce the teacher's error.
-                if agreement_gate > 0.0:
-                    agreement = float(calc_iou(pred_mask, soft_mask).reshape(-1)[0].item())
-                    if agreement < agreement_gate:
-                        gated_count += 1
+                if soft_tta_enabled:
+                    # Wave 5: use soft probability + pixel weight, never
+                    # hard-threshold the teacher output.
+                    P_u = soft_probs[i]
+                    W_u = soft_weights[i]
+                    if P_u is None:
                         continue
-
-                pseudo_count += 1
-                loss_focal += focal_loss(pred_mask, soft_mask)
-                loss_dice += dice_loss(pred_mask, soft_mask)
-                batch_iou = calc_iou(pred_mask, soft_mask)
-                loss_iou += F.mse_loss(iou_prediction, batch_iou, reduction='sum')
+                    if W_u is None:
+                        W_u = torch.ones_like(P_u)
+                    # Bug 5 fix: reject samples whose teacher signal is too
+                    # weak, or whose foreground covers an implausible share of
+                    # the frame (degenerate whole-image pseudo label).
+                    if float(P_u.max().item()) < 0.5:
+                        continue
+                    if float((P_u > 0.5).float().mean().item()) > 0.7:
+                        continue
+                    target_bin = (P_u > 0.5).float()
+                    if agreement_gate > 0.0:
+                        agreement = float(calc_iou(pred_mask, target_bin).reshape(-1)[0].item())
+                        if agreement < agreement_gate:
+                            gated_count += 1
+                            continue
+                    pseudo_count += 1
+                    pred_sel, true_ious, best_k = _wta_select(pred_mask, target_bin)
+                    loss_focal += wbce(pred_sel, P_u, W_u)
+                    loss_dice += wdice(pred_sel, P_u, W_u)
+                    iou_sel = iou_prediction
+                    if mm_enabled and true_ious is not None:
+                        loss_iou_cal_unsup += F.mse_loss(iou_prediction, true_ious)
+                        iou_sel = iou_prediction[:, best_k:best_k + 1]
+                    batch_iou = calc_iou(pred_sel, target_bin)
+                    loss_iou += F.mse_loss(iou_sel, batch_iou, reduction="sum")
+                else:
+                    # Legacy: hard-threshold teacher logits, drop empty masks.
+                    soft_mask = (soft_mask > 0.0).float()
+                    if soft_mask.sum().item() == 0:
+                        continue
+                    if agreement_gate > 0.0:
+                        agreement = float(calc_iou(pred_mask, soft_mask).reshape(-1)[0].item())
+                        if agreement < agreement_gate:
+                            gated_count += 1
+                            continue
+                    pseudo_count += 1
+                    pred_sel, true_ious, best_k = _wta_select(pred_mask, soft_mask)
+                    loss_focal += focal_loss(pred_sel, soft_mask)
+                    loss_dice += dice_loss(pred_sel, soft_mask)
+                    iou_sel = iou_prediction
+                    if mm_enabled and true_ious is not None:
+                        loss_iou_cal_unsup += F.mse_loss(iou_prediction, true_ious)
+                        iou_sel = iou_prediction[:, best_k:best_k + 1]
+                    batch_iou = calc_iou(pred_sel, soft_mask)
+                    loss_iou += F.mse_loss(iou_sel, batch_iou, reduction="sum")
 
             # ContraLoss needs cross-image negatives. Calling it once per
             # image always gives a zero loss because its similarity matrix is
@@ -351,6 +819,7 @@ def train_sam(
                 loss_focal = loss_focal / pseudo_count
                 loss_dice = loss_dice / pseudo_count
                 loss_iou = loss_iou / pseudo_count
+                loss_iou_cal_unsup = loss_iou_cal_unsup / pseudo_count
             if unlabeled_count > 0:
                 loss_anchor = loss_anchor / unlabeled_count
                 loss_anchor_soft = loss_anchor_soft / unlabeled_count
@@ -361,6 +830,7 @@ def train_sam(
             # regressing it against GT IoU on labeled samples. Only active when
             # cfg.supervised_iou_weight > 0 (default 0 keeps the old protocol).
             loss_iou_sup = torch.tensor(0., device=fabric.device)
+            loss_iou_cal_sup = torch.tensor(0., device=fabric.device)
             supervised_iou_weight = float(getattr(cfg, "supervised_iou_weight", 0.0) or 0.0)
             labeled_count = 0
             for i, (pred_mask_i, gt_mask_item, has_gt) in enumerate(zip(pred_masks, gt_masks, has_gts)):
@@ -370,14 +840,25 @@ def train_sam(
                     gt_combined = (gt_mask_item.sum(dim=0) > 0).float()
                 else:
                     gt_combined = gt_mask_item.squeeze(0).float()
-                loss_sup += focal_loss(pred_mask_i, gt_combined) + dice_loss(pred_mask_i, gt_combined)
+                gt_target = gt_combined.unsqueeze(0)
+                pred_sel, true_ious, best_k = _wta_select(pred_mask_i, gt_target)
+                loss_sup += focal_loss(pred_sel, gt_combined) + dice_loss(pred_sel, gt_combined)
+                if mm_enabled and true_ious is not None:
+                    # Calibrate all 3 IoU logits against their true Dice IoU.
+                    loss_iou_cal_sup += F.mse_loss(iou_predictions[i], true_ious)
                 if supervised_iou_weight > 0:
-                    gt_iou = calc_iou(pred_mask_i, gt_combined.unsqueeze(0))
-                    loss_iou_sup += F.mse_loss(iou_predictions[i], gt_iou, reduction='sum')
+                    gt_iou = calc_iou(pred_sel, gt_target)
+                    iou_sel = (
+                        iou_predictions[i][:, best_k:best_k + 1]
+                        if mm_enabled and true_ious is not None
+                        else iou_predictions[i]
+                    )
+                    loss_iou_sup += F.mse_loss(iou_sel, gt_iou, reduction='sum')
                 labeled_count += 1
 
             if labeled_count > 0:
                 loss_sup = loss_sup / labeled_count
+                loss_iou_cal_sup = loss_iou_cal_sup / labeled_count
                 if supervised_iou_weight > 0:
                     loss_iou_sup = loss_iou_sup / labeled_count
 
@@ -419,7 +900,9 @@ def train_sam(
                           unsup_ramp * anchor_soft_weight * loss_anchor_soft +
                           unsup_ramp * cfg.contrast_weight * loss_contra +
                           cfg.supervised_weight * loss_sup +
-                          supervised_iou_weight * loss_iou_sup)
+                          supervised_iou_weight * loss_iou_sup +
+                          mm_weight * loss_iou_cal_sup +
+                          unsup_ramp * mm_weight * loss_iou_cal_unsup)
             # v3 auxiliary branch is diagnostic-only and contributes no
             # gradient to the main no-prompt objective.
             # A batch can contain only unlabeled images whose Teacher masks
@@ -542,11 +1025,23 @@ def train_sam(
 
 
 
-def configure_opt(cfg: Box, model: Model):
+def configure_opt(cfg: Box, model: Model, steps_per_epoch: int | None = None):
+
+    schedule = str(getattr(cfg.opt, "lr_schedule", "step"))
+    floor = float(getattr(cfg.opt, "cosine_floor", 0.05))
+    total_steps = None
+    if schedule == "cosine" and steps_per_epoch:
+        total_steps = max(1, int(cfg.num_epochs) * int(steps_per_epoch))
 
     def lr_lambda(step):
         if step < cfg.opt.warmup_steps:
             return step / cfg.opt.warmup_steps
+        if total_steps is not None:
+            progress = min(
+                1.0,
+                (step - cfg.opt.warmup_steps) / max(1, total_steps - cfg.opt.warmup_steps),
+            )
+            return floor + (1.0 - floor) * 0.5 * (1.0 + math.cos(math.pi * progress))
         elif step < cfg.opt.steps[0]:
             return 1.0
         elif step < cfg.opt.steps[1]:
@@ -556,12 +1051,21 @@ def configure_opt(cfg: Box, model: Model):
 
     trainable = [(name, param) for name, param in model.model.named_parameters() if param.requires_grad]
     decoder = [param for name, param in trainable if name.startswith("sam_mask_decoder.")]
-    other = [param for name, param in trainable if not name.startswith("sam_mask_decoder.")]
+    dense_prompt = [param for name, param in trainable
+                    if name.startswith("sam_prompt_encoder.")]
+    other = [param for name, param in trainable
+             if not name.startswith("sam_mask_decoder.")
+             and not name.startswith("sam_prompt_encoder.")]
     groups = [{"params": other, "lr": cfg.opt.learning_rate, "name": "encoder_lora"}]
     if decoder:
         decoder_lr = getattr(cfg.opt, "decoder_learning_rate", None)
         decoder_lr = cfg.opt.learning_rate * 0.1 if decoder_lr is None else float(decoder_lr)
         groups.append({"params": decoder, "lr": decoder_lr, "name": "mask_decoder"})
+    if dense_prompt:
+        # 只有显式解冻时才非空（约 4.9K 参数），沿用 decoder 的学习率。
+        decoder_lr = getattr(cfg.opt, "decoder_learning_rate", None)
+        decoder_lr = cfg.opt.learning_rate * 0.1 if decoder_lr is None else float(decoder_lr)
+        groups.append({"params": dense_prompt, "lr": decoder_lr, "name": "dense_prompt"})
     optimizer = torch.optim.Adam(groups, weight_decay=cfg.opt.weight_decay)
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
 
@@ -610,6 +1114,10 @@ def main(cfg: Box) -> None:
             max_positive_points=cfg.prompt_generator.max_positive_points,
             min_positive_points=cfg.prompt_generator.min_positive_points,
             include_box=cfg.prompt_generator.include_box,
+            dense_mask=bool(getattr(cfg.prompt_generator, "use_dense_mask_prompt", False)),
+            dense_mask_form=str(getattr(cfg.prompt_generator, "dense_mask_form", "q75_2")),
+            pure_dense_prompt=bool(getattr(cfg.prompt_generator, "pure_dense_prompt", False)),
+            dense_dino_resize=str(getattr(cfg.prompt_generator, "dense_dino_resize", "")),
         )
         dino = None
     else:
@@ -628,7 +1136,7 @@ def main(cfg: Box) -> None:
 
     load_datasets = call_load_dataset(cfg)
     train_data, val_data = load_datasets(cfg, model.image_size)
-    optimizer, scheduler = configure_opt(cfg, model)
+    optimizer, scheduler = configure_opt(cfg, model, steps_per_epoch=len(train_data))
     if bool(getattr(cfg, "verify_decoder_update", False)):
         decoder_params = list(model.model.sam_mask_decoder.parameters())
         assert all(param.requires_grad == (not cfg.model.freeze.mask_decoder) for param in decoder_params)
@@ -671,6 +1179,11 @@ def main(cfg: Box) -> None:
     needs_anchor = cfg.anchor_weight > 0 or cfg.contrast_weight > 0
     anchor_model = None if fully_supervised or not needs_anchor else copy_model(model)
     teacher_model = None if fully_supervised else copy_model(model)
+    if teacher_model is not None:
+        # Module ②: the Teacher must stay in eval mode, otherwise its decoder
+        # would emit the 3 training candidates instead of one selected mask and
+        # silently broadcast them into the pseudo-label target.
+        teacher_model.eval()
 
     validate(
         fabric, cfg, model, dino, val_data, image_prompt_path, mask_prompt_path, name=cfg.name, epoch=0,

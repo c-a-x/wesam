@@ -67,6 +67,40 @@ class Model(nn.Module):
         self.finetune()
         # LoRA 初始化会冻结解码器，在其后落实本次实验的冻结设置。
         self.model.sam_mask_decoder.requires_grad_(not self.cfg.model.freeze.mask_decoder)
+        # 可选：解冻 SAM2 提示编码器里负责嵌入密集 mask 提示的两个小模块。
+        # 二者合计约 4.9K 参数，momentum_update 会按 requires_grad 自动做 EMA。
+        if bool(getattr(self.cfg.model, "train_mask_downscaling", False)):
+            for module in (self.model.sam_prompt_encoder.mask_downscaling,
+                           self.model.sam_prompt_encoder.no_mask_embed):
+                module.requires_grad_(True)
+            prompt_trainable = sum(
+                param.numel() for param in self.model.sam_prompt_encoder.parameters()
+                if param.requires_grad
+            )
+            print(
+                "[model] trainable prompt-encoder parameters "
+                f"(mask_downscaling + no_mask_embed): {prompt_trainable:,}",
+                flush=True,
+            )
+
+        if bool(getattr(self.cfg, "train_multimask_iou", False)):
+            decoder = self.model.sam_mask_decoder
+            decoder.iou_token.requires_grad_(True)
+            decoder.iou_prediction_head.requires_grad_(True)
+            iou_params = (
+                sum(p.numel() for p in decoder.iou_token.parameters())
+                + sum(p.numel() for p in decoder.iou_prediction_head.parameters())
+            )
+            decoder_params = sum(p.numel() for p in decoder.parameters())
+            trainable_decoder = sum(
+                p.numel() for p in decoder.parameters() if p.requires_grad
+            )
+            print(
+                "[model] train_multimask_iou: trainable IoU head "
+                f"{iou_params:,} params; decoder total {decoder_params:,}, "
+                f"trainable {trainable_decoder:,}",
+                flush=True,
+            )
 
     def finetune(self):
         LoRA_Sam2(self.model, 4)
@@ -143,7 +177,11 @@ class Model(nn.Module):
             raise ValueError("Prompt count must match the encoded image batch size.")
 
         mode = cfg.prompt if prompt_mode is None else prompt_mode
-        multimask_output = False  # Old fair WeSAM protocol uses SAM2 single-mask decoding.
+        # Module ②: when the IoU head is being calibrated we ask SAM2 for all
+        # three candidate masks. Training returns the full set so the loss can
+        # apply Winner-Takes-All; eval/Teacher keeps the single-best interface.
+        multimask_enabled = bool(getattr(self.cfg, "train_multimask_iou", False))
+        multimask_output = multimask_enabled
 
         pred_masks = []
         ious = []
@@ -153,9 +191,12 @@ class Model(nn.Module):
             if prompt is None:
                 in_points = None
                 input_box = None
+                input_mask = None
             else:
                 in_points = prompt.get("in_points", None)
                 input_box = prompt.get("in_box", None)
+                # 可选的 256x256 密集 mask 提示（带正负号的 logits）。
+                input_mask = prompt.get("in_mask", None)
 
             # Move to model device
             if in_points is not None:
@@ -163,6 +204,8 @@ class Model(nn.Module):
                              in_points[1].to(embedding.device))
             if input_box is not None:
                 input_box = input_box.to(embedding.device)
+            if input_mask is not None:
+                input_mask = input_mask.to(embedding.device)
 
             # Handle box prompts: SAM2 encodes boxes as point pairs
             if mode == "box" and input_box is not None:
@@ -199,7 +242,7 @@ class Model(nn.Module):
             sparse_embeddings, dense_embeddings = self.model.sam_prompt_encoder(
                 points=concat_points,
                 boxes=None,
-                masks=None,
+                masks=input_mask,
             )
 
             # Prepare high-res features for this sample
@@ -219,10 +262,21 @@ class Model(nn.Module):
                 high_res_features=high_res_features,
             )
 
-            # IFP parity: when SAM emits several masks for a prompt, keep the
-            # one SAM itself scores highest (argmax IoU prediction), exactly
-            # like the original IFP SamPredictor(multimask_output=True) path.
+            # Module ② training: keep all 3 candidates for WTA supervision.
+            # Eval/Teacher: pick SAM's own best-scored candidate, exactly like
+            # the original IFP SamPredictor(multimask_output=True) path.
             if multimask_output and low_res_mask.shape[1] > 1:
+                if self.training:
+                    masks = F.interpolate(
+                        low_res_mask,
+                        image_shape,
+                        mode="bilinear",
+                        align_corners=False,
+                    )
+                    pred_masks.append(masks[0])
+                    ious.append(iou_predictions)
+                    res_masks.append(low_res_mask)
+                    continue
                 best = int(torch.argmax(iou_predictions[0]).item())
                 low_res_mask = low_res_mask[:, best:best + 1]
                 iou_predictions = iou_predictions[:, best:best + 1]

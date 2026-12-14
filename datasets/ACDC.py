@@ -135,7 +135,7 @@ class ACDCDataset(Dataset):
             return image, torch.tensor(bboxes), torch.tensor(masks).float(), prompt
 
         if self.if_self_training:
-            image_weak, bboxes_weak, masks_weak, image_strong = soft_transform(image, bboxes, masks, categories)
+            image_weak, bboxes_weak, masks_weak, image_strong = soft_transform(image, bboxes, masks, categories, enable_geom_aug=getattr(self.cfg, "enable_geom_aug", False))
 
             if self.transform:
                 image_weak, masks_weak, bboxes_weak = self.transform(image_weak, masks_weak, np.array(bboxes_weak))
@@ -208,7 +208,7 @@ class ACDCDatasetwithCoarse(ACDCDataset):
             approxes.append(approx)
 
         if self.if_self_training:
-            image_weak, bboxes_weak, masks_weak, image_strong = soft_transform(image, bboxes, masks, categories)
+            image_weak, bboxes_weak, masks_weak, image_strong = soft_transform(image, bboxes, masks, categories, enable_geom_aug=getattr(self.cfg, "enable_geom_aug", False))
 
             if self.transform:
                 image_weak, masks_weak, bboxes_weak = self.transform(image_weak, masks_weak, np.array(bboxes_weak))

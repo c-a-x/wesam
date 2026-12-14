@@ -1,4 +1,12 @@
 base_config = {
+    # Wave 5 EchoTrain semi-supervised engine upgrades (all default False).
+    "soft_tta_teacher": False,
+    "enable_scale_copypaste": False,
+    "enable_geom_aug": False,
+    # Module ②: train only the SAM2 IoU-prediction head (iou_token +
+    # iou_prediction_head, ~133K params) with 3-way multimask WTA + IoU MSE.
+    "train_multimask_iou": False,
+    "multimask_iou_weight": 0.5,
     "eval_interval": 1,
     "skip_initial_validation": False,
     "ema_rate": 0.999,
@@ -37,6 +45,15 @@ base_config = {
         "fallback_confidence_threshold": None,
         "train_point_jitter_pixels": 0.0,
         "train_prompt_dropout": 0.0,
+        # 可选的带正负号密集 mask 提示（256x256，来自 AlignCue 图）。
+        "use_dense_mask_prompt": False,
+        "dense_mask_form": "q75_2",
+        "train_dense_mask_dropout": 0.0,
+        "train_dense_mask_noise_std": 0.0,
+        # Wave 4：彻底去掉离散点、密集图分辨率、patch 级结构化噪声。
+        "pure_dense_prompt": False,
+        "dense_dino_resize": "",
+        "train_dense_structured_noise": False,
         "iterative_pseudo": {
             "enabled": False,
             "max_iters": 3,
@@ -58,6 +75,9 @@ base_config = {
         "decay_factor": 10,
         "steps": [60000, 86666],
         "warmup_steps": 250,
+        # "step" 保持历史行为；"cosine" 在 warmup 后余弦退火到 cosine_floor*lr。
+        "lr_schedule": "step",
+        "cosine_floor": 0.05,
     },
     "model": {
         "type": "sam2.1_hiera_l",
@@ -66,6 +86,8 @@ base_config = {
         "multimask_output": False,
         "sam2_config": "configs/sam2.1/sam2.1_hiera_l.yaml",
         "ckpt": "./checkpoints/sam2.1_hiera_large.pt",
+        # 可选：解冻 sam_prompt_encoder 的 mask_downscaling / no_mask_embed。
+        "train_mask_downscaling": False,
         "freeze": {
             "image_encoder": True,
             "prompt_encoder": True,

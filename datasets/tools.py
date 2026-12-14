@@ -3,7 +3,7 @@ import numpy as np
 import torch
 import torchvision.transforms as transforms
 import cv2
-from datasets.augmentation import weak_transforms, strong_transforms
+from datasets.augmentation import weak_transforms, geom_weak_transforms, strong_transforms
 
 
 class ResizeLongestSide:
@@ -111,9 +111,11 @@ class ResizeAndPad:
 
 
 def soft_transform(
-    image: np.ndarray, bboxes: list, masks: list, categories: list
+    image: np.ndarray, bboxes: list, masks: list, categories: list,
+    enable_geom_aug: bool = False,
 ):
-    weak_transformed = weak_transforms(
+    weak = geom_weak_transforms if enable_geom_aug else weak_transforms
+    weak_transformed = weak(
         image=image, bboxes=bboxes, masks=masks, category_ids=categories)
     image_weak = weak_transformed["image"]
     bboxes_weak = weak_transformed["bboxes"]
@@ -125,9 +127,11 @@ def soft_transform(
 
 
 def soft_transform_all(
-    image: np.ndarray, bboxes: list, masks: list, points: list, categories: list
+    image: np.ndarray, bboxes: list, masks: list, points: list, categories: list,
+    enable_geom_aug: bool = False,
 ):
-    weak_transformed = weak_transforms(
+    weak = geom_weak_transforms if enable_geom_aug else weak_transforms
+    weak_transformed = weak(
         image=image, bboxes=bboxes, masks=masks, category_ids=categories, keypoints=points)
     image_weak = weak_transformed["image"]
     bboxes_weak = weak_transformed["bboxes"]
