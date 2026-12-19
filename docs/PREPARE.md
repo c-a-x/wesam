@@ -1,69 +1,63 @@
-## Prepare
+## Data and checkpoint preparation
 
+All paths below are relative to the repository root. Datasets and pretrained weights are not included in the repository.
 
-### Download Dataset
+### Datasets
 
-*Natural images*
+The current release supports the following local layouts:
 
-- [COCO Dataset](https://cocodataset.org/)
-
-- [PascalVOC Dataset](http://host.robots.ox.ac.uk/pascal/VOC/)
-
-*Medical images*
-
-- [Kvasir-SEG Dataset](https://datasets.simula.no/kvasir-seg/)
-
-- [ISIC Dataset](https://challenge.isic-archive.com/data/)
-
-*Camouflaged Objects*
-
-- [COD10k Dataset](https://drive.google.com/file/d/1pVq1rWXCwkMbEZpTt4-yUQ3NsnQd_DNY/view?usp=sharing)
-
-- [CAMO](https://drive.google.com/open?id=1h-OqZdwkuPhBvGcVAwmh0f1NGqlH_4B6)
-
-*Robotic Images*
-
-- [OCID](https://www.acin.tuwien.ac.at/en/vision-for-robotics/software-tools/object-clutter-indoor-dataset/)
-
-- [OSD](https://www.acin.tuwien.ac.at/en/vision-for-robotics/software-tools/osd/)
-
-*Corrupted Images*
-
-In `datasets/COCO.py`, uncomment the line that includes `corrupt_image`. Then comment line 192 of `adaptation.py` and run it.
-
-```
-    def __getitem__(self, idx):
-        image_id = self.image_ids[idx]
-        image_info = self.coco.loadImgs(image_id)[0]
-        image_path = os.path.join(self.root_dir, image_info["file_name"])
-        if self.cfg.corrupt in self.cfg.corruptions:
-            image_path = image_path.replace("val2017", os.path.join("corruption", self.cfg.corrupt))
-        image = cv2.imread(image_path)
-
-        # corrupt_image(image, image_path)
-
-        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+```text
+Data/
+├── ISIC2018/
+│   └── manifests/
+│       ├── train.csv
+│       ├── validation.csv
+│       └── test.csv
+├── kvasir-seg/
+│   └── organized/
+│       ├── Kvasir/
+│       │   ├── train.csv
+│       │   ├── validation.csv
+│       │   └── test.csv
+│       ├── CVC-ClinicDB/
+│       ├── CVC-ColonDB/
+│       ├── CVC-300/
+│       └── ETIS-LaribPolypDB/
+├── BUSI/
+│   └── manifests/
+├── ACDC/
+│   └── manifests/
+└── JSRT/
+    └── manifests/
 ```
 
+Each manifest is a CSV with at least `image` and `mask` columns. Relative paths are resolved against the dataset root; absolute paths are also accepted by the benchmark adapter.
 
-### Download Checkpoints
+Dataset sources:
 
-Click the links below to download the checkpoint for the corresponding model type.
+- ISIC-2018: <https://challenge.isic-archive.com/data/>
+- Kvasir-SEG: <https://datasets.simula.no/kvasir-seg/>
+- CVC-ClinicDB: <https://www.cvc.uab.es/>
+- BUSI: <https://www.ultrasoundcases.info/>
+- ACDC: <https://www.creatis.insa-lyon.fr/Challenge/acdc/>
+- JSRT: <https://www.db.jst.go.jp/english/index.html>
 
-- `vit_h`: [ViT-H SAM model.](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth)
-- `vit_l`: [ViT-L SAM model.](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_l_0b3195.pth)
-- `vit_b`: [ViT-B SAM model.](https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth)
+Follow each dataset's original terms of use and citation requirements.
 
+### Checkpoints
 
-### Prepare
+Place the SAM2.1 Hiera-L checkpoint at:
 
+```text
+checkpoints/sam2.1_hiera_large.pt
 ```
-cd wesam/
 
-mkdir data
-mkdir checkpoints
+The vendored SAM2 configuration files are under `third_party/sam2/configs/sam2.1/`.
 
-mv DATASETS ./data
+### Alignment assets
 
-mv VIT_B ./checkpoints
-```
+The default AlignCue workflow uses local CLIP and DINOv3 assets under `assets/`. See [INSTALL.md](../INSTALL.md) for the expected asset layout.
+
+### Outputs
+
+New runs should write to `outputs/` by default. Historical experiment outputs under `output_current/` are ignored by Git and are only used by archived reproduction scripts.

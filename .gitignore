@@ -175,6 +175,7 @@ assets/DINO/
 
 # Generated experiments, logs, and local agent instructions.
 output_*/
+outputs/
 *.log
 wget-log
 AGENTS.md

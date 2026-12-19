@@ -9,12 +9,13 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON = Path('/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python')
+PYTHON = Path(sys.executable)
 BASE = ROOT / 'output_current/kvasir_decoder_ablation_10ep_seed1337_20261103'
 CLASSES = {1: 8, 10: 81}
 BENCHMARK_LISTS = ROOT.parent / 'experiments/semi_supervised/benchmark/sam_baselines_data/lists/Kvasir'
@@ -50,13 +51,13 @@ def prepare():
     source = BASE / 'source'
     source.mkdir()
     shutil.copy2(Path(__file__), BASE / 'launcher_snapshot.py')
-    for name in ('configs', 'datasets', 'ifp_alignment', 'sam2', 'utils'):
+    for name in ("duetsam", "third_party"):
         shutil.copytree(ROOT / name, source / name,
-                        ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-    for name in ('adaptation.py', 'model.py', 'sam_lora.py', 'sam1_model.py',
-                 'losses.py', 'icecream.py', 'run_semisup_manifest.py',
-                 'run_medical_manifest.py', 'export_test_predictions.py'):
-        shutil.copy2(ROOT / name, source / name)
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    (source / "scripts").mkdir()
+    for name in ("__init__.py", "run_semisup_manifest.py", "run_medical_manifest.py",
+                 "export_test_predictions.py"):
+        shutil.copy2(ROOT / "scripts" / name, source / "scripts" / name)
     for name in ('Data', 'assets', 'checkpoints'):
         (source / name).symlink_to(ROOT / name, target_is_directory=True)
 
@@ -103,7 +104,7 @@ def prepare():
 
         alignment = fixed / f'alignment_{budget}pct.pt'
         head_dir = fixed / f'alignment_build_{budget}pct'
-        command = [str(PYTHON), '-u', '-m', 'ifp_alignment.train_medical',
+        command = [str(PYTHON), '-u', '-m', 'duetsam.ifp_alignment.train_medical',
                    '--reference-root', str(BASE / f'support_{budget}pct'),
                    '--output-dir', str(head_dir), '--prompts', *PROMPTS,
                    '--target', 'foreground', '--dino-variant', 'dino3h',
@@ -137,7 +138,7 @@ def prepare():
         for variant in ('frozen', 'unfrozen'):
             tag = f'kvasir_{item["budget_pct"]}pct_{variant}'
             run = BASE / tag
-            args = [str(PYTHON), '-u', str(source / 'run_semisup_manifest.py'),
+            args = [str(PYTHON), '-u', str(source / 'scripts' / 'run_semisup_manifest.py'),
                     '--dataset', 'kvasir', '--labeled-ratio', str(item['budget_pct'] / 100),
                     '--gpu', '1', '--output-dir', str(run), '--epochs', '10',
                     '--alignment-epochs', '1', '--alignment-seed', '1337',
@@ -154,7 +155,7 @@ def prepare():
                     '--verify-decoder-update']
             if variant == 'unfrozen':
                 args += ['--train-mask-decoder', '--decoder-learning-rate', '2e-5']
-            eval_args = [str(PYTHON), '-u', str(source / 'export_test_predictions.py'),
+            eval_args = [str(PYTHON), '-u', str(source / 'scripts' / 'export_test_predictions.py'),
                          '--dataset', 'kvasir', '--experiment-dir', str(run),
                          '--device', 'cuda', '--batch-size', '1',
                          '--metrics-resolution', 'original', '--logit-threshold', '0.0',

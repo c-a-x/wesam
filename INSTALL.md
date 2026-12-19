@@ -1,22 +1,48 @@
 ## Installation
 
-
 ### Requirements
-- Linux or macOS with Python ≥ 3.8
-- PyTorch ≥ 1.13.1 and [torchvision](https://github.com/pytorch/vision/) that matches the PyTorch installation.
-- Install pytorch [lightning](https://lightning.ai/pytorch-lightning) that matches the PyTorch installation.
-- `pip install -r requirements.txt`
 
+- Linux with Python 3.10 or newer
+- A CUDA-compatible PyTorch and torchvision installation
+- An NVIDIA GPU for training and evaluation
 
-### Example conda environment setup
+Install PyTorch using the instructions for your CUDA version, then install DuetSAM in editable mode:
+
 ```bash
-conda create --name wesam python=3.8
-conda activate wesam
+conda create -n duetsam python=3.10 -y
+conda activate duetsam
+pip install -e .
+```
 
-# CUDA 11.7
-conda install pytorch==2.0.1 torchvision==0.15.2 torchaudio==2.0.2 pytorch-cuda=11.7 -c pytorch -c nvidia
+The pinned Python dependencies are listed in `requirements.txt` and are loaded by `pyproject.toml`.
 
-git clone https://github.com/zhang-haojie/wesam.git
-cd wesam
-pip install -r requirements.txt
+### Local model assets
+
+The following assets are required for the default IFP/AlignCue workflow but are not tracked in Git:
+
+```text
+assets/
+├── CLIP/
+│   ├── clip-vit-large-patch14/
+│   └── openai/ViT-B-16.pt
+└── DINO/
+    └── dinov3/
+        ├── dinov3_vith16plus_pretrain_lvd1689m-7c1da9a5.pth
+        ├── dinov3_vitl16_pretrain_lvd1689m-8aa4cbdd.pth
+        └── dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth
+```
+
+Place the SAM2.1 checkpoint at:
+
+```text
+checkpoints/sam2.1_hiera_large.pt
+```
+
+See [docs/PREPARE.md](docs/PREPARE.md) for dataset preparation.
+
+### Verify the installation
+
+```bash
+python -c "import duetsam; print(duetsam.__version__)"
+python scripts/run_semisup_manifest.py --help
 ```

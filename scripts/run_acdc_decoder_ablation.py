@@ -9,13 +9,14 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from datetime import datetime
 from pathlib import Path
 
 import torch
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON = Path('/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python')
+PYTHON = Path(sys.executable)
 BASE = ROOT / 'output_current/acdc_decoder_ablation_10ep_seed1337_20261103'
 OLD_ROOT = ROOT / 'output_current/acdc_perclass_10pct_seed1337'
 CLASSES = {'LV': 'acdc-lv', 'MYO': 'acdc-myo', 'RV': 'acdc-rv'}
@@ -66,13 +67,12 @@ def prepare():
     source = BASE / 'source'
     source.mkdir()
     shutil.copy2(Path(__file__), BASE / 'launcher_snapshot.py')
-    for name in ('configs', 'datasets', 'ifp_alignment', 'sam2', 'utils'):
+    for name in ("duetsam", "third_party"):
         shutil.copytree(ROOT / name, source / name,
-                        ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-    for name in ('adaptation.py', 'model.py', 'sam_lora.py', 'sam1_model.py',
-                 'losses.py', 'icecream.py', 'run_medical_manifest.py',
-                 'export_test_predictions.py'):
-        shutil.copy2(ROOT / name, source / name)
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    (source / "scripts").mkdir()
+    for name in ("__init__.py", "run_medical_manifest.py", "export_test_predictions.py"):
+        shutil.copy2(ROOT / "scripts" / name, source / "scripts" / name)
     for name in ('Data', 'assets', 'checkpoints'):
         (source / name).symlink_to(ROOT / name, target_is_directory=True)
     (source / 'source_root.txt').write_text(str(ROOT) + '\\n')
@@ -111,7 +111,7 @@ def prepare():
         frozen_tag = f'acdc_{cls.lower()}_frozen'
         frozen_eval_dir = BASE / frozen_tag / 'eval_original'
         (frozen_eval_dir / 'pred_masks').mkdir(parents=True)
-        eval_command = [str(PYTHON), '-u', str(source / 'export_test_predictions.py'),
+        eval_command = [str(PYTHON), '-u', str(source / 'scripts' / 'export_test_predictions.py'),
                         '--dataset', dataset, '--experiment-dir', str(old),
                         '--test-list', str(manifest_dir / 'test.csv'),
                         '--device', 'cuda', '--batch-size', '1',
@@ -124,7 +124,7 @@ def prepare():
 
         unfrozen_tag = f'acdc_{cls.lower()}_unfrozen'
         run = BASE / unfrozen_tag
-        train_command = [str(PYTHON), '-u', str(source / 'run_medical_manifest.py'),
+        train_command = [str(PYTHON), '-u', str(source / 'scripts' / 'run_medical_manifest.py'),
                          '--dataset', dataset, '--labeled-ratio', '0.10', '--gpu', '1',
                          '--output-dir', str(run), '--epochs', '10', '--seed', '1337',
                          '--batch-size', '4', '--val-batch-size', '16',
@@ -145,7 +145,7 @@ def prepare():
                          '--unsupervised-rampup-epochs', str(cfg['unsupervised_rampup_epochs']),
                          '--verify-decoder-update', '--train-mask-decoder',
                          '--decoder-learning-rate', str(cfg['learning_rate'] * 0.1)]
-        unfrozen_eval = [str(PYTHON), '-u', str(source / 'export_test_predictions.py'),
+        unfrozen_eval = [str(PYTHON), '-u', str(source / 'scripts' / 'export_test_predictions.py'),
                          '--dataset', dataset, '--experiment-dir', str(run),
                          '--device', 'cuda', '--batch-size', '1',
                          '--metrics-resolution', 'original', '--logit-threshold', '0.0',
@@ -202,7 +202,7 @@ def run_queue():
         status[tag].update(state='evaluating', started_at=datetime.now().isoformat(), gpu=1)
         write_json(BASE / 'queue_status.json', status)
         source_root = Path(manifest['source_root'])
-        command = [str(PYTHON), '-u', str(source_root / 'export_test_predictions.py')]
+        command = [str(PYTHON), '-u', str(source_root / 'scripts' / 'export_test_predictions.py')]
         frozen = next(run for run in manifest['runs'] if run['frozen_reference_tag'] == tag)
         reference = Path(entry['reused_checkpoint']).parents[2]
         old_run = Path(entry['source_effective_config']).parent

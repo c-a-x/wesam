@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PYTHON = Path('/LAI_Data/Anaconda_envs/2024U/UAP-SAM/bin/python')
+PYTHON = Path(sys.executable)
 BASELINES = {
     1: ROOT / 'output_current/medical_acdc_jsrt_busi_1pct_seed1337/busi_1pct',
     10: ROOT / 'output_current/medical_acdc_jsrt_busi_10pct_seed1337/busi_drop01',
@@ -37,13 +37,12 @@ def prepare(output):
     source = output / 'source'
     source.mkdir()
     # 从固定快照执行，避免其他会话的后续源码修改影响尚未开始的组。
-    for name in ('configs', 'datasets', 'ifp_alignment', 'sam2', 'utils'):
+    for name in ("duetsam", "third_party"):
         shutil.copytree(ROOT / name, source / name,
-                        ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-    for name in ('adaptation.py', 'model.py', 'sam_lora.py', 'sam1_model.py',
-                 'losses.py', 'icecream.py', 'run_medical_manifest.py',
-                 'export_test_predictions.py'):
-        shutil.copy2(ROOT / name, source / name)
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    (source / "scripts").mkdir()
+    for name in ("__init__.py", "run_medical_manifest.py", "export_test_predictions.py"):
+        shutil.copy2(ROOT / "scripts" / name, source / "scripts" / name)
     for name in ('Data', 'assets', 'checkpoints'):
         (source / name).symlink_to(ROOT / name, target_is_directory=True)
     shutil.copy2(Path(__file__), output / 'launcher_snapshot.py')
@@ -72,7 +71,7 @@ def prepare(output):
         for variant in ('unfrozen', 'frozen'):
             tag = f'busi_{budget}pct_{variant}'
             run = output / tag
-            command = [str(PYTHON), '-u', str(source / 'run_medical_manifest.py'),
+            command = [str(PYTHON), '-u', str(source / 'scripts' / 'run_medical_manifest.py'),
                        '--dataset', 'busi', '--labeled-ratio', str(budget / 100),
                        '--gpu', '1', '--output-dir', str(run),
                        '--epochs', '10', '--seed', '1337',
@@ -92,7 +91,7 @@ def prepare(output):
                        '--verify-decoder-update']
             if variant == 'unfrozen':
                 command += ['--train-mask-decoder', '--decoder-learning-rate', str(config['learning_rate'] * 0.1)]
-            evaluate = [str(PYTHON), '-u', str(source / 'export_test_predictions.py'),
+            evaluate = [str(PYTHON), '-u', str(source / 'scripts' / 'export_test_predictions.py'),
                         '--dataset', 'busi', '--experiment-dir', str(run),
                         '--device', 'cuda', '--batch-size', '1',
                         '--metrics-resolution', 'original', '--logit-threshold', '0.0',
