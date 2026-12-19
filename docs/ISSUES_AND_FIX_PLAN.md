@@ -210,7 +210,7 @@ WeSAM 最好变体（dropout 0.5，87.93）与 no-prompt（88.70）差 0.77，
 | IFP 选点 | `ifp_alignment/prompt_generator.py:96` |
 | 无 prompt 分支 | `model.py:138`（`cfg.prompt == "none"`） |
 | 1pct 训练参数 | `run_semisup_manifest.py:203` |
-| prompt transfer 对照脚本 | `scripts/run_1pct_isic_prompt_transfer_control.sh` |
+| prompt transfer 对照脚本 | `scripts/archive/run_1pct_isic_prompt_transfer_control.sh` |
 
 ## 附：复现实验路径
 

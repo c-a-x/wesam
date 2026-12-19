@@ -7,4 +7,5 @@ several of them resolve the project root via __file__-relative paths
 DuetSAM/scripts instead of DuetSAM. Move a script back to DuetSAM/scripts/
 before re-running it.
 
-Current, maintained scripts live in the parent directory.
+Current, maintained scripts live in scripts/train/, scripts/evaluate/,
+scripts/ablate/, scripts/reproduce/, and scripts/analysis/.

@@ -99,17 +99,17 @@ base_config = {
     },
     "datasets": {
         "ISIC": {
-            "root_dir": "./Data/ISIC2018",
-            "train_list": "./Data/ISIC2018/manifests/train.csv",
-            "test_list": "./Data/ISIC2018/manifests/validation.csv",
+            "root_dir": "./data/ISIC2018",
+            "train_list": "./data/ISIC2018/manifests/train.csv",
+            "test_list": "./data/ISIC2018/manifests/validation.csv",
         },
         "Kvasir": {
-            "root_dir": "./Data/kvasir-seg/organized/Kvasir",
-            "train_list": "./Data/kvasir-seg/organized/Kvasir/train.csv",
-            "test_list": "./Data/kvasir-seg/organized/Kvasir/validation.csv",
+            "root_dir": "./data/kvasir-seg/organized/Kvasir",
+            "train_list": "./data/kvasir-seg/organized/Kvasir/train.csv",
+            "test_list": "./data/kvasir-seg/organized/Kvasir/validation.csv",
         },
         "Polyp": {
-            "root_dir": "./Data/kvasir-seg/organized",
+            "root_dir": "./data/kvasir-seg/organized",
             "train_list": "",
             "test_list": "",
         },
@@ -118,35 +118,35 @@ base_config = {
         # {train,validation,test}/{images,masks}/. Paths are overwritten by the
         # manifest launcher at runtime.
         "ACDC": {
-            "root_dir": "./Data/ACDC",
-            "train_list": "./Data/ACDC/manifests/train.csv",
-            "test_list": "./Data/ACDC/manifests/validation.csv",
+            "root_dir": "./data/ACDC",
+            "train_list": "./data/ACDC/manifests/train.csv",
+            "test_list": "./data/ACDC/manifests/validation.csv",
         },
         "JSRT": {
-            "root_dir": "./Data/JSRT",
-            "train_list": "./Data/JSRT/manifests/train.csv",
-            "test_list": "./Data/JSRT/manifests/validation.csv",
+            "root_dir": "./data/JSRT",
+            "train_list": "./data/JSRT/manifests/train.csv",
+            "test_list": "./data/JSRT/manifests/validation.csv",
         },
         "BUSI": {
-            "root_dir": "./Data/BUSI",
-            "train_list": "./Data/BUSI/manifests/train.csv",
-            "test_list": "./Data/BUSI/manifests/validation.csv",
+            "root_dir": "./data/BUSI",
+            "train_list": "./data/BUSI/manifests/train.csv",
+            "test_list": "./data/BUSI/manifests/validation.csv",
         },
         # ACDC one-vs-rest variants for per-class evaluation
         "ACDC-RV": {
-            "root_dir": "./Data/ACDC-RV",
-            "train_list": "./Data/ACDC-RV/manifests/train.csv",
-            "test_list": "./Data/ACDC-RV/manifests/validation.csv",
+            "root_dir": "./data/ACDC-RV",
+            "train_list": "./data/ACDC-RV/manifests/train.csv",
+            "test_list": "./data/ACDC-RV/manifests/validation.csv",
         },
         "ACDC-MYO": {
-            "root_dir": "./Data/ACDC-MYO",
-            "train_list": "./Data/ACDC-MYO/manifests/train.csv",
-            "test_list": "./Data/ACDC-MYO/manifests/validation.csv",
+            "root_dir": "./data/ACDC-MYO",
+            "train_list": "./data/ACDC-MYO/manifests/train.csv",
+            "test_list": "./data/ACDC-MYO/manifests/validation.csv",
         },
         "ACDC-LV": {
-            "root_dir": "./Data/ACDC-LV",
-            "train_list": "./Data/ACDC-LV/manifests/train.csv",
-            "test_list": "./Data/ACDC-LV/manifests/validation.csv",
+            "root_dir": "./data/ACDC-LV",
+            "train_list": "./data/ACDC-LV/manifests/train.csv",
+            "test_list": "./data/ACDC-LV/manifests/validation.csv",
         },
     },
 }

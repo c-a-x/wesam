@@ -8,7 +8,7 @@
 - The original copyright headers are preserved in the source files.
 - SAM2 is distributed under its upstream license. Consult the upstream repository for the applicable license and model terms before redistribution.
 
-The package keeps its upstream import name, `sam2`. `duetsam/__init__.py` adds `third_party/` to `sys.path` so existing SAM2 imports and Hydra configuration names continue to work. A root-level `sam2` symlink is retained for backward compatibility.
+The package keeps its upstream import name, `sam2`. `duetsam/__init__.py` adds `third_party/` to `sys.path` so existing SAM2 imports and Hydra configuration names continue to work without a root-level alias.
 
 ## Compatibility stub
 

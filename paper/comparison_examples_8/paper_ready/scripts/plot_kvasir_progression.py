@@ -39,7 +39,7 @@ import numpy as np
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[4]
-OUTPUT_ROOT = PROJECT_ROOT / "output_current"
+OUTPUT_ROOT = PROJECT_ROOT / "outputs" / "legacy"
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "line_charts"
 
 POLYP_DATASETS = ("Kvasir", "CVC-ClinicDB", "CVC-ColonDB", "CVC-300", "ETIS-LaribPolypDB")

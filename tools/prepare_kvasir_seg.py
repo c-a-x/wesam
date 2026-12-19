@@ -100,7 +100,7 @@ def split_training_pairs(pairs: list[tuple[Path, Path]], validation_ratio: float
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path("Data/kvasir-seg"))
+    parser.add_argument("--root", type=Path, default=Path("data/kvasir-seg"))
     parser.add_argument("--validation-ratio", type=float, default=0.1)
     parser.add_argument("--seed", type=int, default=1337)
     return parser.parse_args()

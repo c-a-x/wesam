@@ -15,10 +15,10 @@ clip_model, _ = clip.load(str(WESAM2/'assets/CLIP/openai/ViT-B-16.pt'), device=D
 clip_model = clip_model.float().eval()
 proj = load_projection()
 cases = [
-    ('ISIC2018', WESAM2/'Data/ISIC2018/test/images/ISIC_0012169.jpg',
-     WESAM2/'Data/ISIC2018/test/masks/ISIC_0012169_segmentation.png'),
-    ('Kvasir', WESAM2/'Data/kvasir-seg/organized/Kvasir/test/images/cju0u82z3cuma0835wlxrnrjv.png',
-     WESAM2/'Data/kvasir-seg/organized/Kvasir/test/masks/cju0u82z3cuma0835wlxrnrjv.png'),
+    ('ISIC2018', WESAM2/'data/ISIC2018/test/images/ISIC_0012169.jpg',
+     WESAM2/'data/ISIC2018/test/masks/ISIC_0012169_segmentation.png'),
+    ('Kvasir', WESAM2/'data/kvasir-seg/organized/Kvasir/test/images/cju0u82z3cuma0835wlxrnrjv.png',
+     WESAM2/'data/kvasir-seg/organized/Kvasir/test/masks/cju0u82z3cuma0835wlxrnrjv.png'),
 ]
 fig, axes = plt.subplots(2, 3, figsize=(15, 8))
 for row, (ds, ip, mp) in enumerate(cases):

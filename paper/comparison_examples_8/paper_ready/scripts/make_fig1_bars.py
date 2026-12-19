@@ -27,7 +27,7 @@ METHOD_ORDER = ["UA-MT", "DTC", "URPC", "CPC-SAM", "H-SAM", "SAMed", "BCP", "Kno
 
 
 def load_baselines() -> dict[str, dict[str, float]]:
-    rows = list(csv.DictReader(open(ROOT / "comparison_examples_4" / "metrics.csv")))
+    rows = list(csv.DictReader(open(ROOT / "paper" / "comparison_examples_4" / "metrics.csv")))
     out: dict[str, dict[str, float]] = {}
     for r in rows:
         if r["dataset"] != "ISIC":

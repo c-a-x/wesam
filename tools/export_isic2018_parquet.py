@@ -80,12 +80,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--parquet-dir",
         type=Path,
-        default=Path("Data/ISIC2018/hf_mirror_parquet/data"),
+        default=Path("data/ISIC2018/hf_mirror_parquet/data"),
     )
     parser.add_argument(
         "--output-root",
         type=Path,
-        default=Path("Data/ISIC2018"),
+        default=Path("data/ISIC2018"),
     )
     parser.add_argument("--batch-size", type=int, default=16)
     return parser.parse_args()

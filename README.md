@@ -16,21 +16,36 @@ DuetSAM is a weakly supervised adaptation framework for segmentation foundation 
 │   ├── ifp_alignment/       # AlignCue prompt generation and head training
 │   ├── utils/               # Evaluation and training utilities
 │   └── paths.py             # Repository path helpers
-├── scripts/                 # Training, evaluation, ablation, and reproduction entry points
+├── scripts/
+│   ├── train/               # ISIC/Kvasir, medical, Polyp, and GT-oracle training
+│   ├── evaluate/            # Prediction export and test-set evaluation
+│   ├── ablate/              # Prompt, decoder, DSFA, and text ablations
+│   ├── reproduce/           # Historical queues and operational helpers
+│   ├── analysis/            # Sample selection, figures, curves, and LaTeX tables
+│   ├── benchmark_adapter/   # External semi-supervised benchmark adapter
+│   └── archive/             # Historical one-off scripts and probes
 ├── third_party/             # Vendored SAM2 and compatibility code
 ├── configs/                 # SAM2 Hydra configuration alias
-├── paper/                   # Reports, result tables, patent figures, and paper assets
-├── docs/                    # Method and architecture documentation
+├── paper/
+│   ├── reports/             # Experiment and diagnostic reports
+│   ├── results/             # Aggregated CSV, HTML, and LaTeX tables
+│   ├── scripts/             # Result-table generation scripts
+│   ├── comparison_examples_4/
+│   ├── comparison_examples_8/
+│   ├── patent/              # Patent drafts and source documents
+│   └── patent_figures/      # Patent figures and document-generation scripts
+├── docs/                    # Method, installation, and architecture documentation
 ├── assets/                  # Figures and local model assets
-├── Data/                    # Local datasets (not tracked)
+├── data/                    # Local datasets (not tracked)
 ├── checkpoints/             # Pretrained checkpoints (not tracked)
-├── outputs/                 # Default output directory (not tracked)
+├── outputs/                 # New outputs and legacy experiment archives
+├── tools/                   # Dataset preparation utilities
 ├── adaptation.py            # Backward-compatible training entry point
 ├── run_*_manifest.py        # Backward-compatible manifest entry points
 └── export_test_predictions.py
 ```
 
-The root-level `adaptation.py`, `run_*_manifest.py`, and `export_test_predictions.py` are thin compatibility wrappers. New code should use the package or the scripts under `scripts/`.
+The root-level `adaptation.py`, `run_*_manifest.py`, and `export_test_predictions.py` are thin compatibility wrappers. New code should use the package or the categorized scripts under `scripts/`.
 
 ## Installation
 
@@ -48,7 +63,7 @@ pip install -e .
 See [docs/PREPARE.md](docs/PREPARE.md). The expected local layout is:
 
 ```text
-Data/
+data/
 ├── ISIC2018/
 ├── kvasir-seg/organized/
 ├── BUSI/
@@ -70,7 +85,7 @@ Run commands from the repository root.
 ### ISIC / Kvasir semi-supervised training
 
 ```bash
-python scripts/run_semisup_manifest.py \
+python scripts/train/run_semisup_manifest.py \
   --dataset isic \
   --labeled-ratio 0.01 \
   --gpu 0 \
@@ -84,7 +99,7 @@ python scripts/run_semisup_manifest.py \
 ### Medical semi-supervised training
 
 ```bash
-python scripts/run_medical_manifest.py \
+python scripts/train/run_medical_manifest.py \
   --dataset busi \
   --labeled-ratio 0.01 \
   --gpu 0 \
@@ -96,7 +111,7 @@ python scripts/run_medical_manifest.py \
 ### Polyp training
 
 ```bash
-python scripts/run_polyp_manifest.py \
+python scripts/train/run_polyp_manifest.py \
   --labeled-ratio 0.01 \
   --gpu 0 \
   --output-dir outputs/polyp_1pct \
@@ -111,11 +126,11 @@ Use `--help` on any script to inspect all protocol options, including fixed labe
 Export masks and metrics from an existing experiment:
 
 ```bash
-python scripts/export_test_predictions.py \
+python scripts/evaluate/export_test_predictions.py \
   --dataset isic \
   --experiment-dir outputs/isic_1pct \
-  --root-dir Data/ISIC2018 \
-  --test-list Data/ISIC2018/manifests/test.csv \
+  --root-dir data/ISIC2018 \
+  --test-list data/ISIC2018/manifests/test.csv \
   --result-dir outputs/isic_1pct/eval_original \
   --metrics-resolution original \
   --device cuda
@@ -123,18 +138,19 @@ python scripts/export_test_predictions.py \
 
 ## Reproduction assets
 
-- `scripts/`: current training, evaluation, ablation, and queue scripts.
-- `scripts/archive/`: historical one-off queue drivers kept for provenance.
-- `archive/legacy_probes/`: archived exploratory probes.
-- `paper/results/`: aggregated CSV, HTML, and LaTeX tables.
+- `scripts/train/`, `scripts/evaluate/`, `scripts/ablate/`: current experiment entry points.
+- `scripts/reproduce/`: historical GPU queues and operational helpers.
+- `scripts/analysis/`: paper analysis and table-generation scripts.
+- `scripts/archive/`: historical one-off scripts and probes kept for provenance.
+- `paper/results/`: aggregated result tables.
 - `paper/comparison_examples_8/`: paper-ready figures, tables, and visualization scripts.
-- `paper/patent_figures/`: patent figures and document-generation scripts.
+- `paper/patent/` and `paper/patent_figures/`: patent documents and figure-generation scripts.
 
 Historical archived scripts may assume older directory layouts. Prefer the current entry points above for new runs.
 
 ## Compatibility notes
 
-- `sam2/` and `comparison_examples_8/` are root-level symlinks to `third_party/sam2/` and `paper/comparison_examples_8/` for backward compatibility.
+- `Data -> data` and `output_current -> outputs/legacy` are local compatibility symlinks for historical manifests and experiment records.
 - The default SAM2 configuration is resolved from `third_party/sam2/configs/sam2.1/`.
 - The optional SAM1 backend requires the external `SAMed_official` checkout and is not part of the default SAM2 workflow.
 

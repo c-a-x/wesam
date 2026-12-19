@@ -41,7 +41,7 @@ T2D = Path("/datanas01/nas01/Student-home/2024U/YBC/Talk2DINO/repo")
 CFG = T2D / "configs" / "dinov3_vitb_mlp_infonce.yaml"
 WTS = T2D / "weights" / "dinov3_vitb_mlp_infonce.pth"
 CLIP_PATH = WESAM2 / "assets" / "CLIP" / "openai" / "ViT-B-16.pt"
-DATA = WESAM2 / "Data"
+DATA = WESAM2 / "data"
 OUT_DIR = Path(__file__).resolve().parent
 
 DEVICE = "cuda:0"

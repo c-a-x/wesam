@@ -138,7 +138,7 @@ for method in SAM + SSL:
 
 # ---- medical: DuetSAM 10ep + 50ep ----
 def duet_medical(base, tag, epochs_label, source):
-    d = ROOT / "DuetSAM" / "output_current" / base / tag
+    d = ROOT / "DuetSAM" / "outputs" / "legacy" / base / tag
     mc = list(d.glob("*/metrics.csv"))
     if not mc:
         return

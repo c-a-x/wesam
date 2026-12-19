@@ -44,5 +44,5 @@ See [docs/PREPARE.md](docs/PREPARE.md) for dataset preparation.
 
 ```bash
 python -c "import duetsam; print(duetsam.__version__)"
-python scripts/run_semisup_manifest.py --help
+python scripts/train/run_semisup_manifest.py --help
 ```

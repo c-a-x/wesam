@@ -7,7 +7,7 @@ All paths below are relative to the repository root. Datasets and pretrained wei
 The current release supports the following local layouts:
 
 ```text
-Data/
+data/
 ├── ISIC2018/
 │   └── manifests/
 │       ├── train.csv
@@ -60,4 +60,4 @@ The default AlignCue workflow uses local CLIP and DINOv3 assets under `assets/`.
 
 ### Outputs
 
-New runs should write to `outputs/` by default. Historical experiment outputs under `output_current/` are ignored by Git and are only used by archived reproduction scripts.
+New runs should write to `outputs/` by default. Historical experiment outputs are stored under `outputs/legacy/`; the `output_current` symlink is retained only for old manifests and records.
