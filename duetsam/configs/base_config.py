@@ -87,7 +87,7 @@ base_config = {
         # Historical fair-protocol WeSAM uses single-mask SAM2 decoding.
         # Kept for compatibility; model.py intentionally ignores this switch.
         "multimask_output": False,
-        "sam2_config": "third_party/sam2/configs/sam2.1/sam2.1_hiera_l.yaml",
+        "sam2_config": "configs/sam2.1/sam2.1_hiera_l.yaml",
         "ckpt": "./checkpoints/sam2.1_hiera_large.pt",
         # 可选：解冻 sam_prompt_encoder 的 mask_downscaling / no_mask_embed。
         "train_mask_downscaling": False,

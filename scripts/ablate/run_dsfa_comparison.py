@@ -201,7 +201,7 @@ def build_frozen_sam(device):
     if os.environ.get("WESAM_SAM_BACKBONE", "sam2").lower() == "sam1":
         raise ValueError("Remove WESAM_SAM_BACKBONE=sam1 for this SAM2.1 protocol")
     cfg.model.type = "sam2.1_hiera_l"
-    cfg.model.sam2_config = "third_party/sam2/configs/sam2.1/sam2.1_hiera_l.yaml"
+    cfg.model.sam2_config = "configs/sam2.1/sam2.1_hiera_l.yaml"
     cfg.model.ckpt = str((PROJECT_ROOT / "checkpoints/sam2.1_hiera_large.pt").resolve())
     cfg.prompt = "point"
     for key in ("image_encoder", "prompt_encoder", "mask_decoder"):
