@@ -1,0 +1,95 @@
+% ============================================================================
+% Result tables generated from results_all_methods.csv
+%   Rows: 12 semi-supervised methods.
+%   Columns: Dice / IoU on ISIC-2018, the five polyp test sets, BUSI, ACDC, JSRT.
+%   DuetSAM medical columns use the 10-epoch runs (the 50-epoch series is
+%   still running; BUSI 1% already reaches 69.88 at 50 epochs).
+%   SynFoC has no IoU (its official test script logs Dice only) and no medical
+%   runs, hence '--'.
+%   All numbers come from identical splits, labeled indices and evaluation
+%   protocol (original-resolution Dice/IoU).
+% ============================================================================
+\documentclass{article}
+\usepackage{booktabs, multirow, graphicx}
+\begin{document}
+
+
+\begin{table*}[t]
+\centering
+\caption{Quantitative comparison with 1\% of labeled data. Dice and IoU (\%) are reported on each test set; best results are in \textbf{bold}. Polyp is evaluated on the five public test sets of the training domain (Kvasir-SEG is the labeled source, the other four are unseen sets). ACDC is the merged whole-heart foreground (LV+MYO+RV); the per-class breakdown is in Table~\ref{tab:acdc-perclass}.}
+\label{tab:main-1pct}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l cc cc cc cc cc cc cc cc cc}
+\toprule
+\multirow{2}{*}{Method} & \multicolumn{2}{c}{ISIC-2018} & \multicolumn{2}{c}{Kvasir} & \multicolumn{2}{c}{CVC-ClinicDB} & \multicolumn{2}{c}{CVC-ColonDB} & \multicolumn{2}{c}{CVC-300} & \multicolumn{2}{c}{ETIS-Larib} & \multicolumn{2}{c}{BUSI} & \multicolumn{2}{c}{ACDC} & \multicolumn{2}{c}{JSRT} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}\cmidrule(lr){14-15}\cmidrule(lr){16-17}\cmidrule(lr){18-19}
+ & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU \\
+\midrule
+DuetSAM (ours) & \textbf{88.64} & \textbf{81.61} & \textbf{87.95} & \textbf{81.52} & \textbf{79.25} & \textbf{72.57} & \textbf{78.16} & \textbf{71.45} & \textbf{87.83} & \textbf{81.42} & \textbf{73.68} & \textbf{66.99} & 64.50 & 56.78 & 83.57 & 75.97 & 94.64 & 93.26 \\
+\midrule
+CPC-SAM & 87.20 & 79.72 & 81.87 & 73.92 & 70.33 & 63.39 & 63.33 & 56.29 & 79.88 & 73.23 & 36.20 & 31.79 & \textbf{69.46} & \textbf{60.15} & \textbf{88.11} & \textbf{81.32} & 98.88 & 97.79 \\
+CPAC-SAM & 86.88 & 79.36 & 79.83 & 72.10 & 55.22 & 49.80 & 48.07 & 42.72 & 76.56 & 69.98 & 38.84 & 34.61 & 40.66 & 29.61 & 84.19 & 75.96 & 86.53 & 82.29 \\
+H-SAM & 86.15 & 78.85 & 80.47 & 72.10 & 65.24 & 55.88 & 54.16 & 45.42 & 61.85 & 52.22 & 36.33 & 31.05 & 57.82 & 48.53 & 82.51 & 73.94 & 90.97 & 84.51 \\
+SAMed & 86.36 & 78.41 & 75.61 & 65.59 & 63.14 & 52.54 & 50.31 & 41.44 & 65.88 & 56.25 & 32.74 & 27.78 & 60.42 & 50.00 & 81.27 & 71.45 & 84.76 & 75.82 \\
+KnowSAM & 84.82 & 76.72 & 71.59 & 60.15 & 52.63 & 42.76 & 36.76 & 26.90 & 40.17 & 29.41 & 28.19 & 22.04 & 57.28 & 46.04 & 84.86 & 76.55 & 94.80 & 90.17 \\
+SynFoC & 88.55 & -- & 84.28 & -- & 71.73 & -- & 68.36 & -- & 82.90 & -- & 71.47 & -- & -- & -- & -- & -- & -- & -- \\
+\midrule
+BCP & 82.38 & 74.49 & 76.02 & 66.81 & 43.13 & 35.88 & 38.16 & 30.98 & 23.06 & 17.50 & 26.32 & 21.43 & 59.56 & 49.05 & 86.34 & 79.92 & \textbf{99.17} & \textbf{98.35} \\
+MC-Net & 77.37 & 67.62 & 47.45 & 37.56 & 12.83 & 9.92 & 4.60 & 2.86 & 1.90 & 1.07 & 9.30 & 6.45 & 30.03 & 22.37 & 78.57 & 70.19 & 88.12 & 79.97 \\
+UA-MT & 77.10 & 66.67 & 40.88 & 31.93 & 10.38 & 7.79 & 4.32 & 2.94 & 1.24 & 0.68 & 6.71 & 4.58 & 40.77 & 31.00 & 74.36 & 64.90 & 71.81 & 59.63 \\
+URPC & 76.74 & 66.63 & 40.60 & 31.82 & 11.77 & 9.18 & 5.17 & 3.33 & 1.45 & 0.81 & 5.03 & 3.58 & 31.09 & 23.96 & 73.82 & 65.14 & 45.47 & 34.67 \\
+DTC & 70.28 & 59.27 & 48.94 & 36.53 & 21.68 & 15.41 & 15.76 & 10.48 & 10.66 & 6.73 & 13.31 & 8.56 & 37.98 & 27.41 & 70.52 & 59.40 & 75.17 & 62.30 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\caption{Quantitative comparison with 10\% of labeled data. Dice and IoU (\%) are reported on each test set; best results are in \textbf{bold}. Polyp is evaluated on the five public test sets of the training domain (Kvasir-SEG is the labeled source, the other four are unseen sets). ACDC is the merged whole-heart foreground (LV+MYO+RV); the per-class breakdown is in Table~\ref{tab:acdc-perclass}.}
+\label{tab:main-10pct}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l cc cc cc cc cc cc cc cc cc}
+\toprule
+\multirow{2}{*}{Method} & \multicolumn{2}{c}{ISIC-2018} & \multicolumn{2}{c}{Kvasir} & \multicolumn{2}{c}{CVC-ClinicDB} & \multicolumn{2}{c}{CVC-ColonDB} & \multicolumn{2}{c}{CVC-300} & \multicolumn{2}{c}{ETIS-Larib} & \multicolumn{2}{c}{BUSI} & \multicolumn{2}{c}{ACDC} & \multicolumn{2}{c}{JSRT} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}\cmidrule(lr){14-15}\cmidrule(lr){16-17}\cmidrule(lr){18-19}
+ & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU \\
+\midrule
+DuetSAM (ours) & 89.06 & 81.91 & \textbf{88.10} & \textbf{82.07} & \textbf{82.94} & \textbf{77.14} & \textbf{78.12} & \textbf{70.92} & \textbf{88.38} & \textbf{81.96} & 74.98 & \textbf{68.11} & 75.25 & 66.80 & 88.13 & 81.79 & 98.75 & 97.53 \\
+\midrule
+CPC-SAM & 89.55 & \textbf{83.00} & 86.93 & 81.15 & 75.57 & 68.55 & 68.60 & 61.44 & 79.85 & 74.47 & 54.33 & 47.82 & \textbf{78.58} & \textbf{69.78} & 91.50 & 85.88 & \textbf{99.26} & \textbf{98.52} \\
+CPAC-SAM & 88.50 & 81.05 & 85.12 & 79.18 & 71.24 & 64.19 & 68.82 & 61.85 & 84.18 & 77.87 & 50.77 & 45.62 & 73.15 & 64.71 & \textbf{91.84} & \textbf{86.42} & 99.04 & 98.11 \\
+H-SAM & 88.88 & 81.47 & 86.61 & 80.19 & 77.16 & 69.40 & 69.32 & 61.85 & 82.66 & 76.62 & 48.97 & 42.45 & 76.15 & 67.56 & 89.63 & 83.28 & 98.86 & 97.75 \\
+SAMed & 88.97 & 81.90 & 84.13 & 77.51 & 72.76 & 65.00 & 62.97 & 55.83 & 80.64 & 73.80 & 46.41 & 40.80 & 76.28 & 66.49 & 87.39 & 79.79 & 95.51 & 91.70 \\
+KnowSAM & 87.02 & 79.22 & 78.42 & 69.26 & 49.64 & 41.86 & 39.36 & 32.82 & 44.48 & 39.21 & 28.78 & 24.00 & 63.22 & 54.45 & 88.49 & 81.41 & 98.58 & 97.33 \\
+SynFoC & \textbf{89.74} & -- & 87.48 & -- & 73.91 & -- & 70.72 & -- & 81.73 & -- & \textbf{75.22} & -- & -- & -- & -- & -- & -- & -- \\
+\midrule
+BCP & 86.94 & 79.24 & 81.92 & 74.26 & 57.13 & 48.78 & 40.84 & 34.12 & 37.42 & 30.77 & 32.13 & 27.20 & 67.90 & 59.08 & 89.94 & 84.38 & 99.24 & 98.49 \\
+MC-Net & 84.85 & 77.10 & 76.42 & 67.35 & 40.83 & 33.19 & 20.39 & 15.65 & 14.57 & 10.92 & 33.58 & 27.34 & 59.84 & 50.81 & 88.73 & 82.78 & 98.99 & 98.01 \\
+UA-MT & 85.00 & 76.71 & 71.41 & 61.71 & 34.67 & 28.34 & 18.29 & 13.93 & 6.60 & 4.31 & 28.48 & 23.14 & 59.91 & 50.78 & 86.57 & 80.15 & 98.47 & 97.05 \\
+URPC & 85.84 & 77.85 & 69.66 & 60.46 & 37.99 & 30.31 & 22.09 & 16.82 & 5.36 & 4.20 & 24.63 & 19.61 & 60.08 & 50.80 & 84.55 & 78.80 & 99.06 & 98.15 \\
+DTC & 85.00 & 76.45 & 68.50 & 57.32 & 39.71 & 30.87 & 31.15 & 23.36 & 32.73 & 24.74 & 20.68 & 14.34 & 58.09 & 46.56 & 85.04 & 77.90 & 97.49 & 95.31 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\caption{Supplementary per-class analysis of ACDC with 10\% of labeled data. Each class is trained as a one-vs-rest binary problem. This is not a like-for-like comparison: the baselines were trained on the merged foreground mask (LV$\cup$MYO$\cup$RV), so their predictions cannot be decomposed into the three structures.}
+\label{tab:acdc-perclass}
+\small
+\begin{tabular}{l cc cc cc}
+\toprule
+\multirow{2}{*}{Method} & \multicolumn{2}{c}{LV} & \multicolumn{2}{c}{MYO} & \multicolumn{2}{c}{RV} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & Dice & IoU & Dice & IoU & Dice & IoU \\
+\midrule
+DuetSAM (ours) & \textbf{88.01} & \textbf{82.81} & \textbf{81.58} & \textbf{71.42} & \textbf{81.11} & \textbf{74.10} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

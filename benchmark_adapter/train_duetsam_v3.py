@@ -157,11 +157,11 @@ def write_csv(path: Path, rows: list[dict[str, str]]) -> None:
 
 
 def prepare_group(
-    group: str, data_root: Path, work_dir: Path, labeled_num: int | None
+    group: str, data_root: Path, work_dir: Path, labeled_num: int | None, budget: int
 ) -> tuple[Path, Path, list[int], list[dict[str, str]], int, int]:
     list_dir = data_root / "lists" / group
     train_names = read_names(list_dir / "train_all.txt")
-    labeled_names = read_names(list_dir / "train_1pct.txt")
+    labeled_names = read_names(list_dir / f"train_{budget}pct.txt")
     val_names = read_names(list_dir / "val.txt")
 
     train_map = read_manifest(data_root / "manifests" / f"{group}_train.json")
@@ -406,7 +406,7 @@ def run_worker(args: argparse.Namespace) -> None:
         raise ValueError("worker mode requires both internal worker flags")
     work_dir = args.out / "_duetsam_prep"
     train_csv, val_csv, labeled_indices, _, train_count, _ = prepare_group(
-        args.group, args.data_root, work_dir, args.labeled_num
+        args.group, args.data_root, work_dir, args.labeled_num, args.budget
     )
 
     sys.path.insert(0, str(DUETSAM_ROOT))
@@ -445,7 +445,7 @@ def main() -> None:
 
     work_dir = args.out / "_duetsam_prep"
     _, _, _, labeled_rows, train_count, val_count = prepare_group(
-        args.group, args.data_root, work_dir, args.labeled_num
+        args.group, args.data_root, work_dir, args.labeled_num, args.budget
     )
     support = prepare_alignment_support(labeled_rows, work_dir)
     alignment_checkpoint, alignment_seconds = train_alignment_head(args, support)
