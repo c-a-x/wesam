@@ -137,16 +137,16 @@ def summarize(eval_rows: list[dict]) -> list[dict]:
     return summary
 
 
-def make_log_archive() -> Path:
-    target = OUT / "training_logs_10pct.tar.gz"
+def make_log_archive(prod: Path, budget_name: str) -> Path:
+    target = OUT / f"training_logs_{budget_name}.tar.gz"
     with tarfile.open(target, "w:gz", compresslevel=6) as archive:
-        log_dir = P10 / "logs"
+        log_dir = prod / "logs"
         if log_dir.is_dir():
             archive.add(log_dir, arcname="logs")
-        if (P10 / "queue/worker.log").is_file():
-            archive.add(P10 / "queue/worker.log", arcname="queue/worker.log")
-        if (P10 / "queue/jobs_multiseed_gpu0.txt").is_file():
-            archive.add(P10 / "queue/jobs_multiseed_gpu0.txt", arcname="queue/jobs_multiseed_gpu0.txt")
+        if (prod / "queue/worker.log").is_file():
+            archive.add(prod / "queue/worker.log", arcname="queue/worker.log")
+        for jobs_file in sorted((prod / "queue").glob("jobs*.txt")):
+            archive.add(jobs_file, arcname=f"queue/{jobs_file.name}")
     return target
 
 
@@ -167,22 +167,22 @@ def main() -> None:
             handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
     summary = summarize(eval_rows)
     write_csv(OUT / "summary_mean_std.csv", summary)
-    archive = make_log_archive()
+    archive10 = make_log_archive(P10, "10pct")
+    archive1 = make_log_archive(P1, "1pct")
     completed = sum(1 for p in P10.glob("done_*") if not p.name.endswith("_42"))
-    readme = f"""# 10% Multi-Seed Analysis Bundle (2026-12-21)
+    readme = f"""# 10% vs 1% Multi-Seed Analysis Bundle (2026-12-21)
 
 This directory contains the compact experiment records used to analyze why
 10% labeled data improves some datasets and slightly degrades others.
 
 ## Protocol
 
-- Training budget: 10% labeled (the 1% comparison is included where available).
+- Training budgets: 1% and 10% labeled.
 - Seeds: `42, 2024, 2025, 2026`.
 - Evaluation: test split, five standard variants; primary deployment variant is
   `dense_only`.
 - Metrics: Dice/IoU at original resolution; HD95/ASD at 224x224.
-- Current completed multi-seed jobs: {completed}/18 (ACDC-LV seed2025/2026 may
-  still be running when this bundle was exported).
+- Completed 10% multi-seed jobs: {completed}/18.
 
 ## Files
 
@@ -192,9 +192,9 @@ This directory contains the compact experiment records used to analyze why
 - `per_epoch_train.csv`: per-epoch validation curves (IoU/F1 stored as fractions).
 - `effective_configs.jsonl`: effective training configuration for every run.
 - `summary_mean_std.csv`: Mean±Std across available seeds on test.
-- `training_logs_10pct.tar.gz`: compressed raw training/eval logs, queue log,
-  and job list. Raw logs remain at
-  `{P10}/logs/`.
+- `training_logs_1pct.tar.gz` and `training_logs_10pct.tar.gz`: compressed raw
+  training/eval logs, queue logs, and job lists. Raw logs remain at
+  `{P1}/logs/` and `{P10}/logs/`.
 
 ## Reproduction paths
 
@@ -205,7 +205,8 @@ This directory contains the compact experiment records used to analyze why
 """
     (OUT / "README.md").write_text(readme, encoding="utf-8")
     print("wrote", OUT)
-    print("archive_bytes", archive.stat().st_size)
+    print("archive_10pct_bytes", archive10.stat().st_size)
+    print("archive_1pct_bytes", archive1.stat().st_size)
 
 
 if __name__ == "__main__":

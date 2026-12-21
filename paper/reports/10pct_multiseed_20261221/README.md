@@ -1,17 +1,16 @@
-# 10% Multi-Seed Analysis Bundle (2026-12-21)
+# 10% vs 1% Multi-Seed Analysis Bundle (2026-12-21)
 
 This directory contains the compact experiment records used to analyze why
 10% labeled data improves some datasets and slightly degrades others.
 
 ## Protocol
 
-- Training budget: 10% labeled (the 1% comparison is included where available).
+- Training budgets: 1% and 10% labeled.
 - Seeds: `42, 2024, 2025, 2026`.
 - Evaluation: test split, five standard variants; primary deployment variant is
   `dense_only`.
 - Metrics: Dice/IoU at original resolution; HD95/ASD at 224x224.
-- Current completed multi-seed jobs: 18/18 (ACDC-LV seed2025/2026 may
-  still be running when this bundle was exported).
+- Completed 10% multi-seed jobs: 18/18.
 
 ## Files
 
@@ -21,9 +20,9 @@ This directory contains the compact experiment records used to analyze why
 - `per_epoch_train.csv`: per-epoch validation curves (IoU/F1 stored as fractions).
 - `effective_configs.jsonl`: effective training configuration for every run.
 - `summary_mean_std.csv`: Mean±Std across available seeds on test.
-- `training_logs_10pct.tar.gz`: compressed raw training/eval logs, queue log,
-  and job list. Raw logs remain at
-  `/datanas01/nas01/Student-home/2024U/YBC/experiments/semi_supervised/benchmark/duetsam_v2_frozen_10pct_20261215/logs/`.
+- `training_logs_1pct.tar.gz` and `training_logs_10pct.tar.gz`: compressed raw
+  training/eval logs, queue logs, and job lists. Raw logs remain at
+  `/datanas01/nas01/Student-home/2024U/YBC/experiments/semi_supervised/benchmark/duetsam_v2_frozen_1pct_20261214/logs/` and `/datanas01/nas01/Student-home/2024U/YBC/experiments/semi_supervised/benchmark/duetsam_v2_frozen_10pct_20261215/logs/`.
 
 ## Reproduction paths
 
