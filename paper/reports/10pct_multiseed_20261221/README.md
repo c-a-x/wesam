@@ -10,7 +10,7 @@ This directory contains the compact experiment records used to analyze why
 - Evaluation: test split, five standard variants; primary deployment variant is
   `dense_only`.
 - Metrics: Dice/IoU at original resolution; HD95/ASD at 224x224.
-- Current completed multi-seed jobs: 16/18 (ACDC-LV seed2025/2026 may
+- Current completed multi-seed jobs: 18/18 (ACDC-LV seed2025/2026 may
   still be running when this bundle was exported).
 
 ## Files
