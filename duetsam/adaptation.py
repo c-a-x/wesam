@@ -253,6 +253,13 @@ def _scale_copypaste_single(
     return image_mix, target_mix, weight_mix, pasted_mask.unsqueeze(0)
 
 
+def _unsupervised_objective_enabled(cfg) -> bool:
+    return any(
+        float(getattr(cfg, name, 0.0) or 0.0) > 0.0
+        for name in ("teacher_weight", "anchor_weight", "anchor_soft_weight", "contrast_weight")
+    )
+
+
 def _split_teacher_student_prompts(clean_prompts, student_base, policy, image_shape):
     """Return (teacher_prompts, student_prompts) with strictly separate objects.
 
@@ -349,17 +356,17 @@ def _copypaste_sample(
     if result is None:
         return None
     weak_mix, target_mix, weight_mix, _pasted = result
-    cp_prompt = {}
+    prompt = None
     if prompt_factory is not None:
         cp_clean = prompt_factory(weak_mix.unsqueeze(0))
         if cp_clean:
             cp_prompt = dict(cp_clean[0])
-    # Two lesions in one image: the single point can only hit one of them.
-    cp_prompt["in_points"] = None
-    cp_prompt["in_box"] = None
-    prompt = apply_prompt_policy(
-        [cp_prompt], policy, image_shape, training=True
-    )[0]
+            # Two lesions in one image: the single point can only hit one of them.
+            cp_prompt["in_points"] = None
+            cp_prompt["in_box"] = None
+            prompt = apply_prompt_policy(
+                [cp_prompt], policy, image_shape, training=True
+            )[0]
     strong_mix = _apply_strong_photometric(weak_mix)
     return weak_mix, strong_mix, prompt, target_mix, weight_mix
 
@@ -413,6 +420,7 @@ def train_sam(
     # unlabeled branch.
     anchor_soft_weight = float(getattr(cfg, "anchor_soft_weight", 0.0) or 0.0)
     anchor_snapshot_epoch = max(0, int(getattr(cfg, "anchor_snapshot_epoch", 1) or 0))
+    unsup_enabled = _unsupervised_objective_enabled(cfg)
 
     # --- Wave 5 flags (all default False → original behaviour 100% retained) ---
     soft_tta_enabled = bool(getattr(cfg, "soft_tta_teacher", False))
@@ -516,7 +524,7 @@ def train_sam(
             # needs Fabric's autocast context explicitly. Student forward is
             # autocast by the Fabric-wrapped module itself.
             with torch.inference_mode(), fabric.autocast():
-                if has_unlabeled:
+                if has_unlabeled and unsup_enabled:
                     if teacher_model is None:
                         raise RuntimeError("Unlabeled samples require an EMA Teacher model.")
                     if anchor_model is not None:
@@ -701,7 +709,8 @@ def train_sam(
                     if cp_out is None:
                         continue
                     weak_mix, strong_mix, cp_prompt, target_mix, weight_mix = cp_out
-                    student_prompts[i] = cp_prompt
+                    if student_prompts is not None:
+                        student_prompts[i] = cp_prompt
                     weak_mix_list[i] = weak_mix
                     strong_mix_list[i] = strong_mix
                     mix_targets[i] = target_mix
@@ -715,7 +724,8 @@ def train_sam(
                         if cp_applied_mask[i]:
                             # Teacher output for this image no longer describes
                             # the mixed input; the synthesized target replaces it.
-                            clean_prompts[i] = None
+                            if clean_prompts is not None:
+                                clean_prompts[i] = None
                             soft_probs[i] = mix_targets[i]
                             soft_weights[i] = mix_weights[i]
 
@@ -764,6 +774,8 @@ def train_sam(
 
             for i, (pred_mask, soft_mask, anchor_mask, iou_prediction) in enumerate(zip(pred_masks, soft_masks, anchor_masks, iou_predictions)):
                 if bool(has_gts[i]):
+                    continue
+                if not unsup_enabled:
                     continue
 
                 unlabeled_count += 1

@@ -80,6 +80,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--data_root", type=Path, default=DEFAULT_DATA_ROOT)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--gpu", type=int, default=0)
+    parser.add_argument("--prompt_backend",
+                        choices=("ifp", "no-prompt", "dino-prototype", "clip-only"),
+                        default="ifp")
+    parser.add_argument("--reuse_alignment_checkpoint", type=Path, default=None)
     parser.add_argument("--labeled_num", type=int, default=None)
     parser.add_argument("--epochs", type=int, default=10)
     # Optional protocol knobs; the queue only needs the arguments above.
@@ -134,7 +138,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--multimask_iou_weight", type=float, default=0.5)
     # Internal worker flags used for the OOM fallback retry.
     parser.add_argument("--_worker_batch", type=int, default=None, help=argparse.SUPPRESS)
-    parser.add_argument("--_worker_alignment", type=Path, default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--_worker_alignment", type=str, default=None, help=argparse.SUPPRESS)
     return parser.parse_args()
 
 
@@ -253,7 +257,7 @@ def stream_subprocess(cmd: list[str], cwd: Path) -> tuple[int, bool]:
 
 def configure(group: str, args: argparse.Namespace, train_csv: Path, val_csv: Path,
               labeled_indices: list[int], train_count: int,
-              batch_size: int, alignment_checkpoint: Path) -> object:
+              batch_size: int, alignment_checkpoint: Path | str) -> object:
     from duetsam.configs.config import cfg
 
     cfg.gpu_ids = "0"  # CUDA_VISIBLE_DEVICES already masks the requested GPU.
@@ -305,7 +309,7 @@ def configure(group: str, args: argparse.Namespace, train_csv: Path, val_csv: Pa
     cfg.verify_decoder_update = False
 
     prompt = cfg.prompt_generator
-    prompt.backend = "ifp"
+    prompt.backend = args.prompt_backend
     prompt.ifp_root = str(DUETSAM_ROOT / "assets")
     prompt.alignment_checkpoint = str(alignment_checkpoint)
     prompt.dino_variant = "dino3h"
@@ -401,6 +405,29 @@ def train_alignment_head(args: argparse.Namespace, support: Path) -> tuple[Path,
     return checkpoint, elapsed
 
 
+def resolve_alignment_checkpoint(
+    args: argparse.Namespace, support: Path
+) -> tuple[Path | str, float, bool]:
+    if args.prompt_backend in ("no-prompt", "clip-only"):
+        return "", 0.0, False
+    if (
+        args.reuse_alignment_checkpoint is not None
+        and args.reuse_alignment_checkpoint.is_file()
+    ):
+        align_dir = args.out / "ifp_alignment"
+        align_dir.mkdir(parents=True, exist_ok=True)
+        target = align_dir / "ifp_medical_foreground_best.pt"
+        shutil.copy2(args.reuse_alignment_checkpoint, target)
+        print(
+            f"[duetsam-adapter] reused alignment checkpoint "
+            f"{args.reuse_alignment_checkpoint} -> {target}",
+            flush=True,
+        )
+        return target, 0.0, True
+    checkpoint, elapsed = train_alignment_head(args, support)
+    return checkpoint, elapsed, False
+
+
 def run_worker(args: argparse.Namespace) -> None:
     if args._worker_batch is None or args._worker_alignment is None:
         raise ValueError("worker mode requires both internal worker flags")
@@ -448,7 +475,9 @@ def main() -> None:
         args.group, args.data_root, work_dir, args.labeled_num, args.budget
     )
     support = prepare_alignment_support(labeled_rows, work_dir)
-    alignment_checkpoint, alignment_seconds = train_alignment_head(args, support)
+    alignment_checkpoint, alignment_seconds, alignment_reused = (
+        resolve_alignment_checkpoint(args, support)
+    )
 
     script = str(Path(__file__).resolve())
     child_args = [*sys.argv[1:], "--_worker_alignment", str(alignment_checkpoint)]
@@ -495,10 +524,12 @@ def main() -> None:
         "num_workers": args.num_workers,
         "lr": args.lr,
         "warmup_steps": args.warmup_steps,
-        "prompt_backend": "ifp",
+        "prompt_backend": args.prompt_backend,
         "alignment_checkpoint": str(alignment_checkpoint),
-        "alignment_checkpoint_exists": alignment_checkpoint.is_file(),
-        "alignment_reused": False,
+        "alignment_checkpoint_exists": (
+            bool(alignment_checkpoint) and Path(alignment_checkpoint).is_file()
+        ),
+        "alignment_reused": bool(alignment_reused),
         "alignment_epochs": args.alignment_epochs,
         "teacher_weight": args.teacher_weight,
         "anchor_soft_weight": args.anchor_soft_weight,
