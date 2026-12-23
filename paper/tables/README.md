@@ -27,6 +27,7 @@ boxplots for DuetSAM.
 - `table5_ablation_group2_1pct.tex/.csv`: component ablation at 1%
   (AlignCue-only, EchoTrain-only, DuetSAM).
 - `all_tables.tex`: convenience `\input` wrapper for the five LaTeX tables.
+- `all_tables_preview.pdf`: five-page landscape preview of all five tables.
 - `boxplot_per_seed_1pct.csv`: per-dataset, per-method, per-seed test Dice/IoU
   on all 10 datasets for all 12 methods.
 - `boxplot_mean_std_1pct.csv`: mean/std summary corresponding to the boxplots.
