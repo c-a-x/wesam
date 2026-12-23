@@ -1,0 +1,32 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{In-domain comparison under the 1\% labeled setting. Results are mean $\pm$ std over four seeds. Dice and IoU are reported in \%; the best mean per column is in bold.}
+\label{tab:comparison-indomain-1pct}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l cc cc cc cc}
+\toprule
+\multirow{2}{*}{Method} & \multicolumn{2}{c}{ISIC} & \multicolumn{2}{c}{Kvasir} & \multicolumn{2}{c}{ClinicDB} & \multicolumn{2}{c}{BUSI} \\
+\cmidrule(lr){2-3}
+\cmidrule(lr){4-5}
+\cmidrule(lr){6-7}
+\cmidrule(lr){8-9}
+ & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU \\
+\midrule
+DuetSAM (ours) & \textbf{89.05 $\pm$ 0.13} & \textbf{82.05 $\pm$ 0.17} & \textbf{90.66 $\pm$ 0.53} & \textbf{85.30 $\pm$ 0.60} & \textbf{82.75 $\pm$ 0.61} & \textbf{76.21 $\pm$ 0.58} & \textbf{73.07 $\pm$ 1.25} & \textbf{63.68 $\pm$ 1.33} \\
+CPC-SAM & 86.24 $\pm$ 0.90 & 78.59 $\pm$ 1.09 & 80.86 $\pm$ 0.22 & 73.56 $\pm$ 0.26 & 62.11 $\pm$ 3.17 & 55.34 $\pm$ 2.44 & 63.24 $\pm$ 0.07 & 54.20 $\pm$ 0.25 \\
+CPAC-SAM & 85.83 $\pm$ 0.62 & 78.10 $\pm$ 0.75 & 80.14 $\pm$ 2.28 & 72.82 $\pm$ 2.33 & 61.27 $\pm$ 5.84 & 54.39 $\pm$ 5.16 & 66.15 $\pm$ 1.21 & 55.83 $\pm$ 1.34 \\
+H-SAM & 86.90 $\pm$ 0.19 & 79.28 $\pm$ 0.09 & 78.89 $\pm$ 0.86 & 70.87 $\pm$ 1.32 & 67.10 $\pm$ 1.30 & 59.48 $\pm$ 1.13 & 59.69 $\pm$ 2.04 & 49.91 $\pm$ 2.51 \\
+SAMed & 86.50 $\pm$ 0.52 & 78.87 $\pm$ 0.79 & 78.49 $\pm$ 0.92 & 69.80 $\pm$ 0.96 & 68.86 $\pm$ 2.37 & 60.22 $\pm$ 2.43 & 58.86 $\pm$ 1.69 & 49.37 $\pm$ 1.32 \\
+KnowSAM & 78.56 $\pm$ 0.44 & 68.62 $\pm$ 1.05 & 57.83 $\pm$ 3.46 & 47.31 $\pm$ 3.63 & 35.61 $\pm$ 2.70 & 29.22 $\pm$ 2.55 & 48.41 $\pm$ 1.18 & 40.27 $\pm$ 1.60 \\
+SynFoC & 87.87 $\pm$ 0.54 & 80.49 $\pm$ 0.74 & 77.24 $\pm$ 0.25 & 68.59 $\pm$ 0.31 & 69.88 $\pm$ 2.40 & 62.78 $\pm$ 2.43 & 59.29 $\pm$ 2.30 & 50.44 $\pm$ 2.53 \\
+BCP & 74.41 $\pm$ 1.01 & 63.76 $\pm$ 0.92 & 51.30 $\pm$ 2.69 & 40.63 $\pm$ 2.20 & 23.67 $\pm$ 2.47 & 19.90 $\pm$ 2.15 & 46.95 $\pm$ 2.06 & 37.92 $\pm$ 2.27 \\
+MC-Net & 72.48 $\pm$ 1.60 & 61.21 $\pm$ 1.82 & 38.99 $\pm$ 4.26 & 28.77 $\pm$ 3.88 & 24.15 $\pm$ 4.76 & 19.31 $\pm$ 3.49 & 27.06 $\pm$ 2.92 & 20.82 $\pm$ 2.53 \\
+UA-MT & 70.91 $\pm$ 2.58 & 60.15 $\pm$ 2.77 & 25.22 $\pm$ 5.07 & 18.22 $\pm$ 4.37 & 14.05 $\pm$ 3.39 & 11.08 $\pm$ 3.13 & 20.54 $\pm$ 2.76 & 15.70 $\pm$ 2.10 \\
+URPC & 72.54 $\pm$ 1.56 & 62.23 $\pm$ 2.00 & 30.30 $\pm$ 5.99 & 22.43 $\pm$ 4.69 & 17.01 $\pm$ 4.57 & 14.13 $\pm$ 4.07 & 27.25 $\pm$ 6.21 & 20.92 $\pm$ 4.60 \\
+DTC & 71.77 $\pm$ 3.33 & 60.64 $\pm$ 3.71 & 45.62 $\pm$ 4.84 & 33.80 $\pm$ 4.37 & 27.16 $\pm$ 5.12 & 21.92 $\pm$ 4.25 & 34.77 $\pm$ 3.20 & 25.16 $\pm$ 2.79 \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}

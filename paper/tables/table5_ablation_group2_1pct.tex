@@ -1,0 +1,42 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Ablation results for group 2 under the 1\% labeled setting. AlignCue-only and EchoTrain-only isolate the two components; DuetSAM (ours) combines them. New-name mapping: No prompt -> EchoTrain-only, No semi-supervised -> AlignCue-only, WeSAM -> DuetSAM (ours).}
+\label{tab:ablation-group2-1pct}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrr}
+\toprule
+\multirow{2}{*}{Methods} & \multirow{2}{*}{Dataset} & \multicolumn{2}{c}{1\% labeled} \\
+ &  & Dice(\%) & IoU(\%) \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{ISIC}} & 70.92 & 60.49 \\
+EchoTrain-only &  & 88.39 & 81.20 \\
+DuetSAM (ours) &  & \textbf{88.64} & \textbf{81.61} \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{Kvasir}} & 77.47 & 69.04 \\
+EchoTrain-only &  & 84.51 & 77.56 \\
+DuetSAM (ours) &  & \textbf{87.83} & \textbf{81.55} \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{CVC-ClinicDB}} & 69.50 & 61.78 \\
+EchoTrain-only &  & 73.50 & 66.21 \\
+DuetSAM (ours) &  & \textbf{77.54} & \textbf{71.04} \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{CVC-ColonDB}} & 71.91 & 64.46 \\
+EchoTrain-only &  & 65.62 & 58.37 \\
+DuetSAM (ours) &  & \textbf{78.82} & \textbf{72.34} \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{CVC-300}} & 81.08 & 73.69 \\
+EchoTrain-only &  & 66.92 & 59.47 \\
+DuetSAM (ours) &  & \textbf{89.74} & \textbf{83.77} \\
+\midrule
+AlignCue-only & \multirow{3}{*}{\rotatebox{90}{ETIS-LaribPolypDB}} & 58.11 & 51.76 \\
+EchoTrain-only &  & 47.74 & 41.98 \\
+DuetSAM (ours) &  & \textbf{71.06} & \textbf{64.45} \\
+\midrule
+AlignCue-only & Mean (6 datasets) & 71.50 & 63.54 \\
+EchoTrain-only & Mean (6 datasets) & 71.11 & 64.13 \\
+DuetSAM (ours) & Mean (6 datasets) & \textbf{82.27} & \textbf{75.79} \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}

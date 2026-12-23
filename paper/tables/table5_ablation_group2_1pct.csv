@@ -1,0 +1,22 @@
+dataset,method,dice,iou
+ISIC,AlignCue-only,70.92,60.49
+ISIC,EchoTrain-only,88.39,81.2
+ISIC,DuetSAM (ours),88.64,81.61
+Kvasir,AlignCue-only,77.47,69.04
+Kvasir,EchoTrain-only,84.51,77.56
+Kvasir,DuetSAM (ours),87.83,81.55
+CVC-ClinicDB,AlignCue-only,69.5,61.78
+CVC-ClinicDB,EchoTrain-only,73.5,66.21
+CVC-ClinicDB,DuetSAM (ours),77.54,71.04
+CVC-ColonDB,AlignCue-only,71.91,64.46
+CVC-ColonDB,EchoTrain-only,65.62,58.37
+CVC-ColonDB,DuetSAM (ours),78.82,72.34
+CVC-300,AlignCue-only,81.08,73.69
+CVC-300,EchoTrain-only,66.92,59.47
+CVC-300,DuetSAM (ours),89.74,83.77
+ETIS-LaribPolypDB,AlignCue-only,58.11,51.76
+ETIS-LaribPolypDB,EchoTrain-only,47.74,41.98
+ETIS-LaribPolypDB,DuetSAM (ours),71.06,64.45
+Mean (6 datasets),AlignCue-only,71.5,63.54
+Mean (6 datasets),EchoTrain-only,71.11,64.13
+Mean (6 datasets),DuetSAM (ours),82.27,75.79

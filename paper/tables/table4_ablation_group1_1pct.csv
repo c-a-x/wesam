@@ -1,0 +1,22 @@
+dataset,method,dice,iou
+ISIC,CLIP-only,21.29,15.67
+ISIC,DINO-only,65.48,55.58
+ISIC,AlignCue-only,70.92,60.49
+Kvasir,CLIP-only,13.08,9.02
+Kvasir,DINO-only,76.7,68.72
+Kvasir,AlignCue-only,77.69,69.36
+CVC-ClinicDB,CLIP-only,5.98,4.0
+CVC-ClinicDB,DINO-only,67.78,60.33
+CVC-ClinicDB,AlignCue-only,69.51,61.79
+CVC-ColonDB,CLIP-only,10.91,7.04
+CVC-ColonDB,DINO-only,67.27,60.24
+CVC-ColonDB,AlignCue-only,71.9,64.45
+CVC-300,CLIP-only,5.49,2.9
+CVC-300,DINO-only,81.01,73.54
+CVC-300,AlignCue-only,81.13,73.78
+ETIS-LaribPolypDB,CLIP-only,5.29,3.17
+ETIS-LaribPolypDB,DINO-only,57.81,51.56
+ETIS-LaribPolypDB,AlignCue-only,58.61,52.28
+Mean (6 datasets),CLIP-only,10.34,6.97
+Mean (6 datasets),DINO-only,69.34,61.66
+Mean (6 datasets),AlignCue-only,71.63,63.69

@@ -1,0 +1,31 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\caption{ACDC per-modality comparison under 1\% and 10\% labeled settings. 1\% results are mean $\pm$ std over four seeds for all methods. 10\% results are four-seed mean $\pm$ std for DuetSAM; per-modality 10\% baselines are unavailable because existing baseline 10\% runs used merged ACDC labels (marked --). Dice/IoU are in \%. Best available values are in bold.}
+\label{tab:comparison-acdc-1pct-10pct}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l cc cc cc cc cc cc}
+\toprule
+\multirow{3}{*}{Method} & \multicolumn{6}{c}{1\% labeled} & \multicolumn{6}{c}{10\% labeled} \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-13}
+ & \multicolumn{2}{c}{RV} & \multicolumn{2}{c}{MYO} & \multicolumn{2}{c}{LV} & \multicolumn{2}{c}{RV} & \multicolumn{2}{c}{MYO} & \multicolumn{2}{c}{LV} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}\cmidrule(lr){12-13}
+ & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU & Dice & IoU \\
+\midrule
+DuetSAM (ours) & \textbf{77.16 $\pm$ 2.99} & \textbf{68.76 $\pm$ 3.20} & \textbf{85.87 $\pm$ 0.41} & \textbf{76.78 $\pm$ 0.59} & \textbf{88.24 $\pm$ 0.39} & \textbf{83.03 $\pm$ 0.42} & \textbf{84.48 $\pm$ 0.37} & \textbf{76.50 $\pm$ 0.58} & \textbf{86.55 $\pm$ 0.22} & \textbf{77.72 $\pm$ 0.31} & \textbf{90.74 $\pm$ 0.70} & \textbf{85.63 $\pm$ 0.74} \\
+CPC-SAM & 64.96 $\pm$ 1.63 & 55.84 $\pm$ 1.72 & 70.26 $\pm$ 0.54 & 57.24 $\pm$ 0.61 & 82.81 $\pm$ 0.16 & 75.10 $\pm$ 0.32 & -- & -- & -- & -- & -- & -- \\
+CPAC-SAM & 64.93 $\pm$ 0.80 & 56.09 $\pm$ 0.89 & 70.27 $\pm$ 1.85 & 57.32 $\pm$ 2.14 & 82.08 $\pm$ 0.80 & 74.41 $\pm$ 0.92 & -- & -- & -- & -- & -- & -- \\
+H-SAM & 60.58 $\pm$ 2.99 & 50.90 $\pm$ 2.69 & 72.36 $\pm$ 0.47 & 58.95 $\pm$ 0.45 & 82.15 $\pm$ 0.71 & 73.97 $\pm$ 0.85 & -- & -- & -- & -- & -- & -- \\
+SAMed & 56.98 $\pm$ 1.12 & 46.94 $\pm$ 0.82 & 63.51 $\pm$ 1.49 & 48.80 $\pm$ 1.50 & 78.46 $\pm$ 0.95 & 68.16 $\pm$ 1.21 & -- & -- & -- & -- & -- & -- \\
+KnowSAM & 57.44 $\pm$ 4.27 & 48.40 $\pm$ 4.09 & 73.46 $\pm$ 0.50 & 61.07 $\pm$ 0.88 & 82.00 $\pm$ 1.93 & 74.02 $\pm$ 2.46 & -- & -- & -- & -- & -- & -- \\
+SynFoC & 69.97 $\pm$ 2.97 & 61.67 $\pm$ 2.79 & 77.35 $\pm$ 0.60 & 65.75 $\pm$ 0.70 & 85.73 $\pm$ 0.48 & 79.17 $\pm$ 0.44 & -- & -- & -- & -- & -- & -- \\
+BCP & 54.66 $\pm$ 5.06 & 46.05 $\pm$ 4.19 & 71.70 $\pm$ 1.64 & 60.02 $\pm$ 1.62 & 81.38 $\pm$ 0.98 & 73.78 $\pm$ 1.63 & -- & -- & -- & -- & -- & -- \\
+MC-Net & 33.78 $\pm$ 7.97 & 27.00 $\pm$ 7.07 & 65.57 $\pm$ 1.29 & 52.81 $\pm$ 1.71 & 75.98 $\pm$ 4.33 & 68.14 $\pm$ 4.48 & -- & -- & -- & -- & -- & -- \\
+UA-MT & 8.22 $\pm$ 2.78 & 5.71 $\pm$ 1.72 & 54.85 $\pm$ 2.27 & 42.39 $\pm$ 1.87 & 69.08 $\pm$ 5.99 & 61.00 $\pm$ 5.74 & -- & -- & -- & -- & -- & -- \\
+URPC & 6.98 $\pm$ 4.06 & 4.96 $\pm$ 3.02 & 50.65 $\pm$ 2.62 & 39.61 $\pm$ 2.38 & 69.02 $\pm$ 3.64 & 60.79 $\pm$ 3.88 & -- & -- & -- & -- & -- & -- \\
+DTC & 42.34 $\pm$ 3.19 & 32.89 $\pm$ 2.65 & 60.83 $\pm$ 1.74 & 47.57 $\pm$ 1.68 & 75.84 $\pm$ 1.36 & 67.53 $\pm$ 2.01 & -- & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}
